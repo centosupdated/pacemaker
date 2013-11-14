@@ -1,0 +1,1112 @@
+commit 08495d3c9059eeb031f34814cac49d96e1156cbc
+Author: Andrew Beekhof <andrew@beekhof.net>
+Date:   Wed Aug 7 14:38:07 2013 +1000
+
+    Test: PE: Better indicate when a resource has failed
+
+diff --git a/pengine/test10/1484.summary b/pengine/test10/1484.summary
+index c26139e..52cfebe 100644
+--- a/pengine/test10/1484.summary
++++ b/pengine/test10/1484.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ hb1 hb2 ]
+ OFFLINE: [ hb3 ]
+ 
+- the-future-of-vaj	(ocf::heartbeat:Dummy):	Started hb2 FAILED
++ the-future-of-vaj	(ocf::heartbeat:Dummy):	FAILED hb2 
+ 
+ Transition Summary:
+  * Stop    the-future-of-vaj	(hb2)
+diff --git a/pengine/test10/994-2.summary b/pengine/test10/994-2.summary
+index 066fdc3..dc4b9d1 100644
+--- a/pengine/test10/994-2.summary
++++ b/pengine/test10/994-2.summary
+@@ -6,7 +6,7 @@ Online: [ paul ]
+      datadisk_1	(heartbeat:datadisk):	Started paul
+      Filesystem_2	(ocf::heartbeat:Filesystem):	Started paul
+      IPaddr_5	(ocf::heartbeat:IPaddr):	Started paul
+-     postfix_9	(lsb:postfix):	Started paul FAILED
++     postfix_9	(lsb:postfix):	FAILED paul 
+  depends	(lsb:postfix):	Started paul
+ 
+ Transition Summary:
+diff --git a/pengine/test10/994.summary b/pengine/test10/994.summary
+index 27db890..6e8e4a2 100644
+--- a/pengine/test10/994.summary
++++ b/pengine/test10/994.summary
+@@ -6,7 +6,7 @@ Online: [ paul ]
+      datadisk_1	(heartbeat:datadisk):	Started paul
+      Filesystem_2	(ocf::heartbeat:Filesystem):	Started paul
+      IPaddr_5	(ocf::heartbeat:IPaddr):	Started paul
+-     postfix_9	(lsb:postfix):	Started paul FAILED
++     postfix_9	(lsb:postfix):	FAILED paul 
+ 
+ Transition Summary:
+  * Recover postfix_9	(Started paul)
+diff --git a/pengine/test10/bug-5028-bottom.summary b/pengine/test10/bug-5028-bottom.summary
+index 479fb18..3aa7d1f 100644
+--- a/pengine/test10/bug-5028-bottom.summary
++++ b/pengine/test10/bug-5028-bottom.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+-     dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a (unmanaged) FAILED
++     dummy01	(ocf::heartbeat:Dummy):	FAILED bl460g6a (unmanaged) 
+      dummy02	(ocf::heartbeat:Dummy-stop-NG):	Started bl460g6a
+ 
+ Transition Summary:
+@@ -18,6 +18,6 @@ Revised cluster status:
+ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+-     dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a (unmanaged) FAILED
++     dummy01	(ocf::heartbeat:Dummy):	FAILED bl460g6a (unmanaged) 
+      dummy02	(ocf::heartbeat:Dummy-stop-NG):	Stopped 
+ 
+diff --git a/pengine/test10/bug-5028-detach.summary b/pengine/test10/bug-5028-detach.summary
+index 193b1a1..0f3247f 100644
+--- a/pengine/test10/bug-5028-detach.summary
++++ b/pengine/test10/bug-5028-detach.summary
+@@ -4,7 +4,7 @@ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+      dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a (unmanaged)
+-     dummy02	(ocf::heartbeat:Dummy-stop-NG):	Started bl460g6a (unmanaged) FAILED
++     dummy02	(ocf::heartbeat:Dummy-stop-NG):	FAILED bl460g6a (unmanaged) 
+ 
+ Transition Summary:
+ 
+@@ -16,5 +16,5 @@ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+      dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a (unmanaged)
+-     dummy02	(ocf::heartbeat:Dummy-stop-NG):	Started bl460g6a (unmanaged) FAILED
++     dummy02	(ocf::heartbeat:Dummy-stop-NG):	FAILED bl460g6a (unmanaged) 
+ 
+diff --git a/pengine/test10/bug-5028.summary b/pengine/test10/bug-5028.summary
+index f092285..95f19ac 100644
+--- a/pengine/test10/bug-5028.summary
++++ b/pengine/test10/bug-5028.summary
+@@ -4,7 +4,7 @@ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+      dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a
+-     dummy02	(ocf::heartbeat:Dummy-stop-NG):	Started bl460g6a (unmanaged) FAILED
++     dummy02	(ocf::heartbeat:Dummy-stop-NG):	FAILED bl460g6a (unmanaged) 
+ 
+ Transition Summary:
+  * Stop    dummy01	(Started bl460g6b)
+@@ -18,5 +18,5 @@ Online: [ bl460g6a bl460g6b ]
+ 
+  Resource Group: dummy-g
+      dummy01	(ocf::heartbeat:Dummy):	Started bl460g6a
+-     dummy02	(ocf::heartbeat:Dummy-stop-NG):	Started bl460g6a (unmanaged) FAILED
++     dummy02	(ocf::heartbeat:Dummy-stop-NG):	FAILED bl460g6a (unmanaged) 
+ 
+diff --git a/pengine/test10/bug-cl-5170.summary b/pengine/test10/bug-cl-5170.summary
+index 3b4bcb9..97d2034 100644
+--- a/pengine/test10/bug-cl-5170.summary
++++ b/pengine/test10/bug-cl-5170.summary
+@@ -7,7 +7,7 @@ Online: [ TCS-2 ]
+      ip_trf	(ocf::heartbeat:IPaddr2):	Started TCS-2 
+      ip_mgmt	(ocf::heartbeat:IPaddr2):	Started TCS-2 
+  Clone Set: cl_tomcat_nms [d_tomcat_nms]
+-     d_tomcat_nms	(ocf::ntc:tomcat):	Started TCS-2 (unmanaged) FAILED 
++     d_tomcat_nms	(ocf::ntc:tomcat):	FAILED TCS-2 (unmanaged) 
+      Stopped: [ TCS-1 ]
+ 
+ Transition Summary:
+@@ -29,6 +29,6 @@ Online: [ TCS-2 ]
+      ip_trf	(ocf::heartbeat:IPaddr2):	Stopped 
+      ip_mgmt	(ocf::heartbeat:IPaddr2):	Stopped 
+  Clone Set: cl_tomcat_nms [d_tomcat_nms]
+-     d_tomcat_nms	(ocf::ntc:tomcat):	Started TCS-2 (unmanaged) FAILED 
++     d_tomcat_nms	(ocf::ntc:tomcat):	FAILED TCS-2 (unmanaged) 
+      Stopped: [ TCS-1 ]
+ 
+diff --git a/pengine/test10/bug-lf-2606.summary b/pengine/test10/bug-lf-2606.summary
+index 535b3d9..c03ed6a 100644
+--- a/pengine/test10/bug-lf-2606.summary
++++ b/pengine/test10/bug-lf-2606.summary
+@@ -4,7 +4,7 @@ Node node2: UNCLEAN (online)
+ Online: [ node1 ]
+ 
+  rsc_stonith	(stonith:null):	Started node1
+- rsc1	(ocf::pacemaker:Dummy):	Started node2 FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node2 
+  rsc2	(ocf::pacemaker:Dummy):	Started node2
+  Master/Slave Set: ms3 [rsc3]
+      Masters: [ node2 ]
+diff --git a/pengine/test10/bug-lf-2613.summary b/pengine/test10/bug-lf-2613.summary
+index 23cfe62..4312c51 100644
+--- a/pengine/test10/bug-lf-2613.summary
++++ b/pengine/test10/bug-lf-2613.summary
+@@ -8,7 +8,7 @@ Online: [ act1 act2 act3 sby1 sby2 ]
+      prmFsPostgreSQLDB1-2	(ocf::pacemaker:Dummy):	Started act1
+      prmFsPostgreSQLDB1-3	(ocf::pacemaker:Dummy):	Started act1
+      prmIpPostgreSQLDB1	(ocf::pacemaker:Dummy):	Started act1
+-     prmApPostgreSQLDB1	(ocf::pacemaker:Dummy):	Started act1 FAILED
++     prmApPostgreSQLDB1	(ocf::pacemaker:Dummy):	FAILED act1 
+  Resource Group: grpPostgreSQLDB2
+      prmExPostgreSQLDB2	(ocf::pacemaker:Dummy):	Started act2
+      prmFsPostgreSQLDB2-1	(ocf::pacemaker:Dummy):	Started act2
+diff --git a/pengine/test10/bug-lf-2619.summary b/pengine/test10/bug-lf-2619.summary
+index ad94dd4..2816ac3 100644
+--- a/pengine/test10/bug-lf-2619.summary
++++ b/pengine/test10/bug-lf-2619.summary
+@@ -24,7 +24,7 @@ Online: [ act1 act2 act3 sby1 sby2 ]
+      prmIpPostgreSQLDB3	(ocf::pacemaker:Dummy):	Started act3
+      prmApPostgreSQLDB3	(ocf::pacemaker:Dummy):	Started act3
+  Clone Set: clnPingd [prmPingd]
+-     prmPingd	(ocf::pacemaker:ping):	Started act1 FAILED 
++     prmPingd	(ocf::pacemaker:ping):	FAILED act1 
+      Started: [ act2 act3 sby1 sby2 ]
+ 
+ Transition Summary:
+diff --git a/pengine/test10/bug-n-385265-2.summary b/pengine/test10/bug-n-385265-2.summary
+index a4d593b..f02554d 100644
+--- a/pengine/test10/bug-n-385265-2.summary
++++ b/pengine/test10/bug-n-385265-2.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ ih01 ih02 ]
+ 
+  Resource Group: group_common
+-     resource_ip_common	(ocf::heartbeat:IPaddr2):	Started ih02 FAILED
++     resource_ip_common	(ocf::heartbeat:IPaddr2):	FAILED ih02 
+      resource_idvscommon	(ocf::dfs:idvs):	Started ih02
+ 
+ Transition Summary:
+diff --git a/pengine/test10/bug-n-385265.summary b/pengine/test10/bug-n-385265.summary
+index 7b70f2b..8f95787 100644
+--- a/pengine/test10/bug-n-385265.summary
++++ b/pengine/test10/bug-n-385265.summary
+@@ -4,7 +4,7 @@ Online: [ ih01 ih02 ]
+ 
+  Resource Group: group_common
+      resource_ip_common	(ocf::heartbeat:IPaddr2):	Started ih02
+-     resource_idvscommon	(ocf::dfs:idvs):	Started ih02 FAILED
++     resource_idvscommon	(ocf::dfs:idvs):	FAILED ih02 
+ 
+ Transition Summary:
+  * Stop    resource_idvscommon	(ih02)
+diff --git a/pengine/test10/clone-anon-failcount.summary b/pengine/test10/clone-anon-failcount.summary
+index 7e899b3..cd4349c 100644
+--- a/pengine/test10/clone-anon-failcount.summary
++++ b/pengine/test10/clone-anon-failcount.summary
+@@ -23,7 +23,7 @@ Online: [ srv01 srv02 srv03 srv04 ]
+      prmStonithN4	(stonith:external/ssh):	Started srv03
+  Clone Set: clnUMgroup01 [clnUmResource]
+      Resource Group: clnUmResource:0
+-         clnUMdummy01	(ocf::pacemaker:Dummy):	Started srv04 FAILED 
++         clnUMdummy01	(ocf::pacemaker:Dummy):	FAILED srv04 
+          clnUMdummy02	(ocf::pacemaker:Dummy):	Started srv04 
+      Started: [ srv01 ]
+      Stopped: [ srv02 srv03 ]
+diff --git a/pengine/test10/clone-fail-block-colocation.summary b/pengine/test10/clone-fail-block-colocation.summary
+index 7b066ee..68fc7a0 100644
+--- a/pengine/test10/clone-fail-block-colocation.summary
++++ b/pengine/test10/clone-fail-block-colocation.summary
+@@ -10,7 +10,7 @@ Online: [ DEM-1 DEM-2 ]
+  Clone Set: cl_bird [d_bird]
+      Started: [ DEM-1 DEM-2 ]
+  Clone Set: cl_bird6 [d_bird6]
+-     d_bird6	(lsb:bird6):	Started DEM-1 (unmanaged) FAILED 
++     d_bird6	(lsb:bird6):	FAILED DEM-1 (unmanaged) 
+      Started: [ DEM-2 ]
+  Clone Set: cl_tomcat_nms [d_tomcat_nms]
+      Started: [ DEM-1 DEM-2 ]
+@@ -51,7 +51,7 @@ Online: [ DEM-1 DEM-2 ]
+  Clone Set: cl_bird [d_bird]
+      Started: [ DEM-1 DEM-2 ]
+  Clone Set: cl_bird6 [d_bird6]
+-     d_bird6	(lsb:bird6):	Started DEM-1 (unmanaged) FAILED 
++     d_bird6	(lsb:bird6):	FAILED DEM-1 (unmanaged) 
+      Started: [ DEM-2 ]
+  Clone Set: cl_tomcat_nms [d_tomcat_nms]
+      Started: [ DEM-1 DEM-2 ]
+diff --git a/pengine/test10/container-2.summary b/pengine/test10/container-2.summary
+index 0451747..b0c08b8 100644
+--- a/pengine/test10/container-2.summary
++++ b/pengine/test10/container-2.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+  container1	(ocf::pacemaker:Dummy):	Started node1
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+  rsc2	(ocf::pacemaker:Dummy):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/container-3.summary b/pengine/test10/container-3.summary
+index 51575a9..194c687 100644
+--- a/pengine/test10/container-3.summary
++++ b/pengine/test10/container-3.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+  container1	(ocf::pacemaker:Dummy):	Started node1
+- rsc1	(ocf::pacemaker:Dummy):	Stopped  FAILED (failure ignored)
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (failure ignored)
+  rsc2	(ocf::pacemaker:Dummy):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/container-4.summary b/pengine/test10/container-4.summary
+index c7f6282..c5852de 100644
+--- a/pengine/test10/container-4.summary
++++ b/pengine/test10/container-4.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+  container1	(ocf::pacemaker:Dummy):	Started node1
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+  rsc2	(ocf::pacemaker:Dummy):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/container-group-2.summary b/pengine/test10/container-group-2.summary
+index c4039e6..4451c63 100644
+--- a/pengine/test10/container-group-2.summary
++++ b/pengine/test10/container-group-2.summary
+@@ -4,7 +4,7 @@ Online: [ node1 node2 ]
+ 
+  Resource Group: container-group
+      container1	(ocf::pacemaker:Dummy):	Started node1
+-     rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++     rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+      rsc2	(ocf::pacemaker:Dummy):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/container-group-3.summary b/pengine/test10/container-group-3.summary
+index bd408ef..d5fac46 100644
+--- a/pengine/test10/container-group-3.summary
++++ b/pengine/test10/container-group-3.summary
+@@ -4,7 +4,7 @@ Online: [ node1 node2 ]
+ 
+  Resource Group: container-group
+      container1	(ocf::pacemaker:Dummy):	Started node1
+-     rsc1	(ocf::pacemaker:Dummy):	Stopped  FAILED (failure ignored)
++     rsc1	(ocf::pacemaker:Dummy):	FAILED (failure ignored)
+      rsc2	(ocf::pacemaker:Dummy):	Stopped 
+ 
+ Transition Summary:
+diff --git a/pengine/test10/container-group-4.summary b/pengine/test10/container-group-4.summary
+index 7f6dd4f..3ee85bc 100644
+--- a/pengine/test10/container-group-4.summary
++++ b/pengine/test10/container-group-4.summary
+@@ -4,7 +4,7 @@ Online: [ node1 node2 ]
+ 
+  Resource Group: container-group
+      container1	(ocf::pacemaker:Dummy):	Started node1
+-     rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++     rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+      rsc2	(ocf::pacemaker:Dummy):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/failcount-block.summary b/pengine/test10/failcount-block.summary
+index 93a2022..edd91b2 100644
+--- a/pengine/test10/failcount-block.summary
++++ b/pengine/test10/failcount-block.summary
+@@ -4,7 +4,7 @@ Online: [ pcmk-1 ]
+ OFFLINE: [ pcmk-4 ]
+ 
+  rsc_pcmk-1	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+- rsc_pcmk-2	(ocf::heartbeat:IPaddr2):	Started pcmk-1 (unmanaged) FAILED 
++ rsc_pcmk-2	(ocf::heartbeat:IPaddr2):	FAILED pcmk-1 (unmanaged) 
+  rsc_pcmk-3	(ocf::heartbeat:IPaddr2):	Stopped 
+  rsc_pcmk-4	(ocf::heartbeat:IPaddr2):	Stopped 
+  rsc_pcmk-5	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+@@ -28,7 +28,7 @@ Online: [ pcmk-1 ]
+ OFFLINE: [ pcmk-4 ]
+ 
+  rsc_pcmk-1	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+- rsc_pcmk-2	(ocf::heartbeat:IPaddr2):	Started pcmk-1 (unmanaged) FAILED 
++ rsc_pcmk-2	(ocf::heartbeat:IPaddr2):	FAILED pcmk-1 (unmanaged) 
+  rsc_pcmk-3	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+  rsc_pcmk-4	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+  rsc_pcmk-5	(ocf::heartbeat:IPaddr2):	Started pcmk-1 
+diff --git a/pengine/test10/group10.summary b/pengine/test10/group10.summary
+index 0f45f6b..5cf890a 100644
+--- a/pengine/test10/group10.summary
++++ b/pengine/test10/group10.summary
+@@ -4,7 +4,7 @@ Online: [ c001n01 c001n02 c001n03 c001n08 ]
+ 
+  DcIPaddr	(ocf::heartbeat:IPaddr):	Started c001n08
+  Resource Group: group-1
+-     child_192.168.100.181	(ocf::heartbeat:IPaddr):	Started c001n01 FAILED
++     child_192.168.100.181	(ocf::heartbeat:IPaddr):	FAILED c001n01 
+      child_192.168.100.182	(ocf::heartbeat:IPaddr):	Started c001n01
+      child_192.168.100.183	(ocf::heartbeat:IPaddr):	Started c001n01
+  rsc_c001n08	(ocf::heartbeat:IPaddr):	Started c001n08
+diff --git a/pengine/test10/group9.summary b/pengine/test10/group9.summary
+index be0f5c8..c5c9a6a 100644
+--- a/pengine/test10/group9.summary
++++ b/pengine/test10/group9.summary
+@@ -6,11 +6,11 @@ Online: [ node1 node2 ]
+  rsc2	(heartbeat:apache):	Started node1
+  Resource Group: foo
+      rsc3	(heartbeat:apache):	Started node1
+-     rsc4	(heartbeat:apache):	Started node1 FAILED
++     rsc4	(heartbeat:apache):	FAILED node1 
+      rsc5	(heartbeat:apache):	Started node1
+  Resource Group: bar
+      rsc6	(heartbeat:apache):	Started node1
+-     rsc7	(heartbeat:apache):	Started node1 FAILED
++     rsc7	(heartbeat:apache):	FAILED node1 
+      rsc8	(heartbeat:apache):	Started node1
+ 
+ Transition Summary:
+diff --git a/pengine/test10/interleave-restart.summary b/pengine/test10/interleave-restart.summary
+index 32ff592..7f1b1e4 100644
+--- a/pengine/test10/interleave-restart.summary
++++ b/pengine/test10/interleave-restart.summary
+@@ -5,7 +5,7 @@ Online: [ node1 node2 ]
+  Clone Set: stonithcloneset [stonithclone]
+      Started: [ node1 node2 ]
+  Clone Set: evmscloneset [evmsclone]
+-     evmsclone	(ocf::heartbeat:EvmsSCC):	Started node1 FAILED 
++     evmsclone	(ocf::heartbeat:EvmsSCC):	FAILED node1 
+      Started: [ node2 ]
+  Clone Set: imagestorecloneset [imagestoreclone]
+      Started: [ node1 node2 ]
+diff --git a/pengine/test10/master-demote-2.summary b/pengine/test10/master-demote-2.summary
+index 53259a7..02fe055 100644
+--- a/pengine/test10/master-demote-2.summary
++++ b/pengine/test10/master-demote-2.summary
+@@ -16,7 +16,7 @@ Online: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: Connectivity [ping-1]
+      Started: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Master/Slave Set: master-1 [stateful-1]
+-     stateful-1	(ocf::pacemaker:Stateful):	Slave pcmk-1 FAILED 
++     stateful-1	(ocf::pacemaker:Stateful):	FAILED pcmk-1 
+      Slaves: [ pcmk-2 pcmk-3 pcmk-4 ]
+ 
+ Transition Summary:
+diff --git a/pengine/test10/master-demote-block.summary b/pengine/test10/master-demote-block.summary
+index 97fb20b..a35923f 100644
+--- a/pengine/test10/master-demote-block.summary
++++ b/pengine/test10/master-demote-block.summary
+@@ -4,7 +4,7 @@ Node dl380g5c (21c624bd-c426-43dc-9665-bbfb92054bcd): standby
+ Online: [ dl380g5d ]
+ 
+  Master/Slave Set: stateful [dummy]
+-     dummy	(ocf::pacemaker:Stateful):	Master dl380g5c (unmanaged) FAILED 
++     dummy	(ocf::pacemaker:Stateful):	FAILED Master dl380g5c (unmanaged) 
+      Slaves: [ dl380g5d ]
+ 
+ Transition Summary:
+@@ -17,6 +17,6 @@ Node dl380g5c (21c624bd-c426-43dc-9665-bbfb92054bcd): standby
+ Online: [ dl380g5d ]
+ 
+  Master/Slave Set: stateful [dummy]
+-     dummy	(ocf::pacemaker:Stateful):	Master dl380g5c (unmanaged) FAILED 
++     dummy	(ocf::pacemaker:Stateful):	FAILED Master dl380g5c (unmanaged) 
+      Slaves: [ dl380g5d ]
+ 
+diff --git a/pengine/test10/master-failed-demote-2.summary b/pengine/test10/master-failed-demote-2.summary
+index b6bec8d..6a754bc 100644
+--- a/pengine/test10/master-failed-demote-2.summary
++++ b/pengine/test10/master-failed-demote-2.summary
+@@ -4,7 +4,7 @@ Online: [ dl380g5a dl380g5b ]
+ 
+  Master/Slave Set: ms-sf [group] (unique)
+      Resource Group: group:0
+-         stateful-1:0	(ocf::heartbeat:Stateful):	Slave dl380g5b FAILED
++         stateful-1:0	(ocf::heartbeat:Stateful):	FAILED dl380g5b 
+          stateful-2:0	(ocf::heartbeat:Stateful):	Stopped 
+      Resource Group: group:1
+          stateful-1:1	(ocf::heartbeat:Stateful):	Started dl380g5a
+diff --git a/pengine/test10/master-failed-demote.summary b/pengine/test10/master-failed-demote.summary
+index e86e813..9288c0b 100644
+--- a/pengine/test10/master-failed-demote.summary
++++ b/pengine/test10/master-failed-demote.summary
+@@ -4,7 +4,7 @@ Online: [ dl380g5a dl380g5b ]
+ 
+  Master/Slave Set: ms-sf [group] (unique)
+      Resource Group: group:0
+-         stateful-1:0	(ocf::heartbeat:Stateful):	Slave dl380g5b FAILED
++         stateful-1:0	(ocf::heartbeat:Stateful):	FAILED dl380g5b 
+          stateful-2:0	(ocf::heartbeat:Stateful):	Stopped 
+      Resource Group: group:1
+          stateful-1:1	(ocf::heartbeat:Stateful):	Started dl380g5a
+diff --git a/pengine/test10/master-move.summary b/pengine/test10/master-move.summary
+index 6886712..2f7d877 100644
+--- a/pengine/test10/master-move.summary
++++ b/pengine/test10/master-move.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ bl460g1n13 bl460g1n14 ]
+ 
+  Resource Group: grpDRBD
+-     dummy01	(ocf::pacemaker:Dummy):	Started bl460g1n13 FAILED
++     dummy01	(ocf::pacemaker:Dummy):	FAILED bl460g1n13 
+      dummy02	(ocf::pacemaker:Dummy):	Started bl460g1n13
+      dummy03	(ocf::pacemaker:Dummy):	Stopped 
+  Master/Slave Set: msDRBD [prmDRBD]
+diff --git a/pengine/test10/migrate-3.summary b/pengine/test10/migrate-3.summary
+index 9825c3b..c4c510e 100644
+--- a/pengine/test10/migrate-3.summary
++++ b/pengine/test10/migrate-3.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Node node1: standby
+ Online: [ node2 ]
+ 
+- rsc3	(heartbeat:apache):	Started node1 FAILED
++ rsc3	(heartbeat:apache):	FAILED node1 
+ 
+ Transition Summary:
+  * Recover rsc3	(Started node1 -> node2)
+diff --git a/pengine/test10/migrate-4.summary b/pengine/test10/migrate-4.summary
+index aacb53b..32449a7 100644
+--- a/pengine/test10/migrate-4.summary
++++ b/pengine/test10/migrate-4.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Node node1: standby
+ Online: [ node2 ]
+ 
+- rsc3	(heartbeat:apache):	Started node2 FAILED
++ rsc3	(heartbeat:apache):	FAILED node2 
+ 
+ Transition Summary:
+  * Recover rsc3	(Started node2)
+diff --git a/pengine/test10/migrate-fail-2.summary b/pengine/test10/migrate-fail-2.summary
+index 1d795d2..3786533 100644
+--- a/pengine/test10/migrate-fail-2.summary
++++ b/pengine/test10/migrate-fail-2.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ hex-13 hex-14 ]
+ 
+- test-vm	(ocf::heartbeat:Xen):	Started FAILED [ hex-13 hex-14 ]
++ test-vm	(ocf::heartbeat:Xen):	FAILED [ hex-13 hex-14 ]
+  Clone Set: c-clusterfs [dlm]
+      Started: [ hex-13 hex-14 ]
+ 
+diff --git a/pengine/test10/migrate-fail-3.summary b/pengine/test10/migrate-fail-3.summary
+index c392937..547c110 100644
+--- a/pengine/test10/migrate-fail-3.summary
++++ b/pengine/test10/migrate-fail-3.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ hex-13 hex-14 ]
+ 
+- test-vm	(ocf::heartbeat:Xen):	Started hex-13 FAILED
++ test-vm	(ocf::heartbeat:Xen):	FAILED hex-13 
+  Clone Set: c-clusterfs [dlm]
+      Started: [ hex-13 hex-14 ]
+ 
+diff --git a/pengine/test10/migrate-fail-6.summary b/pengine/test10/migrate-fail-6.summary
+index be51c7a..dfde8bb 100644
+--- a/pengine/test10/migrate-fail-6.summary
++++ b/pengine/test10/migrate-fail-6.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ hex-13 hex-14 ]
+ 
+- test-vm	(ocf::heartbeat:Xen):	Started FAILED [ hex-13 hex-14 ]
++ test-vm	(ocf::heartbeat:Xen):	FAILED [ hex-13 hex-14 ]
+  Clone Set: c-clusterfs [dlm]
+      Started: [ hex-13 hex-14 ]
+ 
+diff --git a/pengine/test10/migrate-fail-8.summary b/pengine/test10/migrate-fail-8.summary
+index 058523a..9a651eb 100644
+--- a/pengine/test10/migrate-fail-8.summary
++++ b/pengine/test10/migrate-fail-8.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ hex-13 hex-14 ]
+ 
+- test-vm	(ocf::heartbeat:Xen):	Started hex-14 FAILED
++ test-vm	(ocf::heartbeat:Xen):	FAILED hex-14 
+  Clone Set: c-clusterfs [dlm]
+      Started: [ hex-13 hex-14 ]
+ 
+diff --git a/pengine/test10/migrate-partial-3.summary b/pengine/test10/migrate-partial-3.summary
+index cf27c9f..516e470 100644
+--- a/pengine/test10/migrate-partial-3.summary
++++ b/pengine/test10/migrate-partial-3.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ hex-13 hex-14 ]
+ OFFLINE: [ hex-15 ]
+ 
+- test-vm	(ocf::heartbeat:Xen):	Started hex-14 FAILED
++ test-vm	(ocf::heartbeat:Xen):	FAILED hex-14 
+  Clone Set: c-clusterfs [dlm]
+      Started: [ hex-13 hex-14 ]
+      Stopped: [ hex-15 ]
+diff --git a/pengine/test10/monitor-onfail-restart.summary b/pengine/test10/monitor-onfail-restart.summary
+index d77963a..34bc76a 100644
+--- a/pengine/test10/monitor-onfail-restart.summary
++++ b/pengine/test10/monitor-onfail-restart.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ fc16-builder ]
+ OFFLINE: [ fc16-builder2 ]
+ 
+- A	(ocf::pacemaker:Dummy):	Started fc16-builder FAILED
++ A	(ocf::pacemaker:Dummy):	FAILED fc16-builder 
+ 
+ Transition Summary:
+  * Recover A	(Started fc16-builder)
+diff --git a/pengine/test10/monitor-onfail-stop.summary b/pengine/test10/monitor-onfail-stop.summary
+index 8027fc5..54ad25a 100644
+--- a/pengine/test10/monitor-onfail-stop.summary
++++ b/pengine/test10/monitor-onfail-stop.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ fc16-builder ]
+ OFFLINE: [ fc16-builder2 ]
+ 
+- A	(ocf::pacemaker:Dummy):	Started fc16-builder FAILED
++ A	(ocf::pacemaker:Dummy):	FAILED fc16-builder 
+ 
+ Transition Summary:
+  * Stop    A	(fc16-builder)
+diff --git a/pengine/test10/novell-252693-3.summary b/pengine/test10/novell-252693-3.summary
+index 9d42229..77bc781 100644
+--- a/pengine/test10/novell-252693-3.summary
++++ b/pengine/test10/novell-252693-3.summary
+@@ -12,7 +12,7 @@ Online: [ node1 node2 ]
+      Started: [ node2 ]
+      Stopped: [ node1 ]
+  Clone Set: imagestorecloneset [imagestoreclone]
+-     imagestoreclone	(ocf::heartbeat:Filesystem):	Started node2 FAILED 
++     imagestoreclone	(ocf::heartbeat:Filesystem):	FAILED node2 
+      Stopped: [ node1 ]
+  Clone Set: configstorecloneset [configstoreclone]
+      Started: [ node2 ]
+diff --git a/pengine/test10/order7.summary b/pengine/test10/order7.summary
+index c82ca4a..a7724f1 100644
+--- a/pengine/test10/order7.summary
++++ b/pengine/test10/order7.summary
+@@ -5,7 +5,7 @@ Online: [ node1 ]
+  rsc1	(heartbeat:apache):	Started node1
+  rsc2	(heartbeat:apache):	Stopped 
+  rsc3	(heartbeat:apache):	Stopped 
+- rscA	(heartbeat:apache):	Started node1 (unmanaged) FAILED
++ rscA	(heartbeat:apache):	FAILED node1 (unmanaged) 
+  rscB	(heartbeat:apache):	Stopped 
+  rscC	(heartbeat:apache):	Stopped 
+ 
+@@ -31,7 +31,7 @@ Online: [ node1 ]
+  rsc1	(heartbeat:apache):	Started node1
+  rsc2	(heartbeat:apache):	Started node1
+  rsc3	(heartbeat:apache):	Started node1
+- rscA	(heartbeat:apache):	Started node1 (unmanaged) FAILED
++ rscA	(heartbeat:apache):	FAILED node1 (unmanaged) 
+  rscB	(heartbeat:apache):	Started node1
+  rscC	(heartbeat:apache):	Stopped 
+ 
+diff --git a/pengine/test10/rec-node-13.summary b/pengine/test10/rec-node-13.summary
+index 2833d0b..356b67d 100644
+--- a/pengine/test10/rec-node-13.summary
++++ b/pengine/test10/rec-node-13.summary
+@@ -26,7 +26,7 @@ OFFLINE: [ c001n03 c001n05 ]
+      ocf_msdummy:3	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Stopped 
+      ocf_msdummy:4	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Started c001n02
+      ocf_msdummy:5	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Stopped 
+-     ocf_msdummy:6	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Started c001n04 FAILED
++     ocf_msdummy:6	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	FAILED c001n04 
+      ocf_msdummy:7	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Stopped 
+      ocf_msdummy:8	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Started c001n06
+      ocf_msdummy:9	(ocf::heartbeat:/usr/lib/heartbeat/cts/OCFMSDummy):	Started c001n07
+diff --git a/pengine/test10/rec-rsc-0.summary b/pengine/test10/rec-rsc-0.summary
+index 6607ffc..e33ffeb 100644
+--- a/pengine/test10/rec-rsc-0.summary
++++ b/pengine/test10/rec-rsc-0.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(heartbeat:apache):	Started FAILED [ node1 node2 ]
++ rsc1	(heartbeat:apache):	FAILED [ node1 node2 ]
+ 
+ Transition Summary:
+  * Stop    rsc1	(node1)
+diff --git a/pengine/test10/rec-rsc-1.summary b/pengine/test10/rec-rsc-1.summary
+index fe7ad10..6bce529 100644
+--- a/pengine/test10/rec-rsc-1.summary
++++ b/pengine/test10/rec-rsc-1.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(heartbeat:apache):	Started node1 FAILED
++ rsc1	(heartbeat:apache):	FAILED node1 
+ 
+ Transition Summary:
+  * Recover rsc1	(Started node1 -> node2)
+diff --git a/pengine/test10/rec-rsc-2.summary b/pengine/test10/rec-rsc-2.summary
+index 45ac5ba..b2c9cd4 100644
+--- a/pengine/test10/rec-rsc-2.summary
++++ b/pengine/test10/rec-rsc-2.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(heartbeat:apache):	Started node1 FAILED
++ rsc1	(heartbeat:apache):	FAILED node1 
+ 
+ Transition Summary:
+  * Recover rsc1	(Started node1)
+diff --git a/pengine/test10/rec-rsc-4.summary b/pengine/test10/rec-rsc-4.summary
+index fc0b8bf..24ccbf7 100644
+--- a/pengine/test10/rec-rsc-4.summary
++++ b/pengine/test10/rec-rsc-4.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(heartbeat:apache):	Started node2 (unmanaged) FAILED
++ rsc1	(heartbeat:apache):	FAILED node2 (unmanaged) 
+ 
+ Transition Summary:
+ 
+@@ -13,5 +13,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(heartbeat:apache):	Started node2 (unmanaged) FAILED
++ rsc1	(heartbeat:apache):	FAILED node2 (unmanaged) 
+ 
+diff --git a/pengine/test10/rec-rsc-5.summary b/pengine/test10/rec-rsc-5.summary
+index 1a95402..9c9239b 100644
+--- a/pengine/test10/rec-rsc-5.summary
++++ b/pengine/test10/rec-rsc-5.summary
+@@ -4,7 +4,7 @@ Node node2 (uuid2): UNCLEAN (online)
+ Online: [ node1 ]
+ 
+  stonith-1	(stonith:dummy):	Stopped 
+- rsc1	(heartbeat:apache):	Started node2 FAILED
++ rsc1	(heartbeat:apache):	FAILED node2 
+  rsc2	(heartbeat:apache):	Started node2
+ 
+ Transition Summary:
+diff --git a/pengine/test10/rec-rsc-9.summary b/pengine/test10/rec-rsc-9.summary
+index 3184afb..1c06087 100644
+--- a/pengine/test10/rec-rsc-9.summary
++++ b/pengine/test10/rec-rsc-9.summary
+@@ -6,7 +6,7 @@ Online: [ node1 ]
+  Resource Group: foo
+      rsc2	(heartbeat:apache):	Started node1
+  Resource Group: bar
+-     rsc3	(heartbeat:apache):	Started node1 FAILED
++     rsc3	(heartbeat:apache):	FAILED node1 
+ 
+ Transition Summary:
+  * Restart rsc1	(Started node1)
+diff --git a/pengine/test10/simple4.summary b/pengine/test10/simple4.summary
+index c0966b6..fc81964 100644
+--- a/pengine/test10/simple4.summary
++++ b/pengine/test10/simple4.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 ]
+ 
+- rsc1	(heartbeat:apache):	Started node1 FAILED
++ rsc1	(heartbeat:apache):	FAILED node1 
+ 
+ Transition Summary:
+  * Stop    rsc1	(node1)
+diff --git a/pengine/test10/stonith-0.summary b/pengine/test10/stonith-0.summary
+index a91a06c..9330291 100644
+--- a/pengine/test10/stonith-0.summary
++++ b/pengine/test10/stonith-0.summary
+@@ -8,7 +8,7 @@ Online: [ c001n02 c001n04 c001n06 c001n07 c001n08 ]
+  Resource Group: group-1
+      ocf_192.168.100.181	(ocf::heartbeat:IPaddr):	Started [ c001n03 c001n05 ]
+      heartbeat_192.168.100.182	(heartbeat:IPaddr):	Started c001n03
+-     ocf_192.168.100.183	(ocf::heartbeat:IPaddr):	Started FAILED [ c001n03 c001n05 ]
++     ocf_192.168.100.183	(ocf::heartbeat:IPaddr):	FAILED [ c001n03 c001n05 ]
+  lsb_dummy	(lsb:/usr/lib/heartbeat/cts/LSBDummy):	Started c001n04
+  rsc_c001n03	(ocf::heartbeat:IPaddr):	Started c001n06
+  rsc_c001n02	(ocf::heartbeat:IPaddr):	Started c001n02
+diff --git a/pengine/test10/stop-failure-no-fencing.summary b/pengine/test10/stop-failure-no-fencing.summary
+index 3b6b40d..4fc1ed1 100644
+--- a/pengine/test10/stop-failure-no-fencing.summary
++++ b/pengine/test10/stop-failure-no-fencing.summary
+@@ -7,7 +7,7 @@ Online: [ pcmk-1 pcmk-2 ]
+  Clone Set: dlm-clone [dlm]
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: clvm-clone [clvm]
+-     clvm	(lsb:clvmd):	Started pcmk-3 (unmanaged) FAILED 
++     clvm	(lsb:clvmd):	FAILED pcmk-3 (unmanaged) 
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  ClusterIP	(ocf::heartbeat:IPaddr2):	Stopped 
+ 
+@@ -23,7 +23,7 @@ Online: [ pcmk-1 pcmk-2 ]
+  Clone Set: dlm-clone [dlm]
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: clvm-clone [clvm]
+-     clvm	(lsb:clvmd):	Started pcmk-3 (unmanaged) FAILED 
++     clvm	(lsb:clvmd):	FAILED pcmk-3 (unmanaged) 
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  ClusterIP	(ocf::heartbeat:IPaddr2):	Stopped 
+ 
+diff --git a/pengine/test10/stop-failure-no-quorum.summary b/pengine/test10/stop-failure-no-quorum.summary
+index 1cab287..49a0f54 100644
+--- a/pengine/test10/stop-failure-no-quorum.summary
++++ b/pengine/test10/stop-failure-no-quorum.summary
+@@ -8,8 +8,8 @@ Online: [ pcmk-1 ]
+  Clone Set: dlm-clone [dlm]
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: clvm-clone [clvm]
+-     clvm	(lsb:clvmd):	Started pcmk-2 FAILED 
+-     clvm	(lsb:clvmd):	Started pcmk-3 (unmanaged) FAILED 
++     clvm	(lsb:clvmd):	FAILED pcmk-2 
++     clvm	(lsb:clvmd):	FAILED pcmk-3 (unmanaged) 
+      Stopped: [ pcmk-1 pcmk-3 pcmk-4 ]
+  ClusterIP	(ocf::heartbeat:IPaddr2):	Stopped 
+  Fencing	(stonith:fence_xvm):	Stopped 
+@@ -38,7 +38,7 @@ OFFLINE: [ pcmk-2 ]
+  Clone Set: dlm-clone [dlm]
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: clvm-clone [clvm]
+-     clvm	(lsb:clvmd):	Started pcmk-3 (unmanaged) FAILED 
++     clvm	(lsb:clvmd):	FAILED pcmk-3 (unmanaged) 
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  ClusterIP	(ocf::heartbeat:IPaddr2):	Stopped 
+  Fencing	(stonith:fence_xvm):	Stopped 
+diff --git a/pengine/test10/stop-failure-with-fencing.summary b/pengine/test10/stop-failure-with-fencing.summary
+index 06c517e..0473b80 100644
+--- a/pengine/test10/stop-failure-with-fencing.summary
++++ b/pengine/test10/stop-failure-with-fencing.summary
+@@ -8,7 +8,7 @@ Online: [ pcmk-1 ]
+  Clone Set: dlm-clone [dlm]
+      Stopped: [ pcmk-1 pcmk-2 pcmk-3 pcmk-4 ]
+  Clone Set: clvm-clone [clvm]
+-     clvm	(lsb:clvmd):	Started pcmk-2 FAILED 
++     clvm	(lsb:clvmd):	FAILED pcmk-2 
+      Stopped: [ pcmk-1 pcmk-3 pcmk-4 ]
+  ClusterIP	(ocf::heartbeat:IPaddr2):	Stopped 
+  Fencing	(stonith:fence_xvm):	Stopped 
+diff --git a/pengine/test10/stopped-monitor-01.summary b/pengine/test10/stopped-monitor-01.summary
+index e633ef1..43cc177 100644
+--- a/pengine/test10/stopped-monitor-01.summary
++++ b/pengine/test10/stopped-monitor-01.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+ 
+ Transition Summary:
+  * Recover rsc1	(Started node1)
+diff --git a/pengine/test10/stopped-monitor-02.summary b/pengine/test10/stopped-monitor-02.summary
+index 03a9517..6d97bfb 100644
+--- a/pengine/test10/stopped-monitor-02.summary
++++ b/pengine/test10/stopped-monitor-02.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED [ node1 node2 ]
+ 
+ Transition Summary:
+  * Recover rsc1	(Started node1)
+diff --git a/pengine/test10/stopped-monitor-04.summary b/pengine/test10/stopped-monitor-04.summary
+index 2c28752..f5fafaf 100644
+--- a/pengine/test10/stopped-monitor-04.summary
++++ b/pengine/test10/stopped-monitor-04.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 (unmanaged) FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 (unmanaged) 
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 (unmanaged) FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 (unmanaged) 
+ 
+diff --git a/pengine/test10/stopped-monitor-05.summary b/pengine/test10/stopped-monitor-05.summary
+index 2c28752..f5fafaf 100644
+--- a/pengine/test10/stopped-monitor-05.summary
++++ b/pengine/test10/stopped-monitor-05.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 (unmanaged) FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 (unmanaged) 
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 (unmanaged) FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 (unmanaged) 
+ 
+diff --git a/pengine/test10/stopped-monitor-06.summary b/pengine/test10/stopped-monitor-06.summary
+index 23dc001..1f6d440 100644
+--- a/pengine/test10/stopped-monitor-06.summary
++++ b/pengine/test10/stopped-monitor-06.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/stopped-monitor-07.summary b/pengine/test10/stopped-monitor-07.summary
+index 23dc001..1f6d440 100644
+--- a/pengine/test10/stopped-monitor-07.summary
++++ b/pengine/test10/stopped-monitor-07.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/stopped-monitor-10.summary b/pengine/test10/stopped-monitor-10.summary
+index 23dc001..1f6d440 100644
+--- a/pengine/test10/stopped-monitor-10.summary
++++ b/pengine/test10/stopped-monitor-10.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/stopped-monitor-12.summary b/pengine/test10/stopped-monitor-12.summary
+index 23dc001..1f6d440 100644
+--- a/pengine/test10/stopped-monitor-12.summary
++++ b/pengine/test10/stopped-monitor-12.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -11,5 +11,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/stopped-monitor-21.summary b/pengine/test10/stopped-monitor-21.summary
+index 22ccf8d..d2d3852 100644
+--- a/pengine/test10/stopped-monitor-21.summary
++++ b/pengine/test10/stopped-monitor-21.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started node1 FAILED
++ rsc1	(ocf::pacemaker:Dummy):	FAILED node1 
+ 
+ Transition Summary:
+  * Stop    rsc1	(node1)
+diff --git a/pengine/test10/stopped-monitor-22.summary b/pengine/test10/stopped-monitor-22.summary
+index 489f730..84bf62f 100644
+--- a/pengine/test10/stopped-monitor-22.summary
++++ b/pengine/test10/stopped-monitor-22.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED [ node1 node2 ]
+ 
+ Transition Summary:
+  * Stop    rsc1	(node1)
+diff --git a/pengine/test10/stopped-monitor-25.summary b/pengine/test10/stopped-monitor-25.summary
+index ed5fcf4..8473c69 100644
+--- a/pengine/test10/stopped-monitor-25.summary
++++ b/pengine/test10/stopped-monitor-25.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -13,5 +13,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/stopped-monitor-27.summary b/pengine/test10/stopped-monitor-27.summary
+index ed5fcf4..8473c69 100644
+--- a/pengine/test10/stopped-monitor-27.summary
++++ b/pengine/test10/stopped-monitor-27.summary
+@@ -2,7 +2,7 @@
+ Current cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+ Transition Summary:
+ 
+@@ -13,5 +13,5 @@ Executing cluster transition:
+ Revised cluster status:
+ Online: [ node1 node2 ]
+ 
+- rsc1	(ocf::pacemaker:Dummy):	Started (unmanaged) FAILED [ node1 node2 ]
++ rsc1	(ocf::pacemaker:Dummy):	FAILED (unmanaged) [ node1 node2 ]
+ 
+diff --git a/pengine/test10/unmanaged-stop-1.summary b/pengine/test10/unmanaged-stop-1.summary
+index 7a0f680..ebde009 100644
+--- a/pengine/test10/unmanaged-stop-1.summary
++++ b/pengine/test10/unmanaged-stop-1.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ yingying.site ]
+ 
+  rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+- rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++ rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+ Transition Summary:
+  * Stop    rsc1	(yingying.site - blocked)
+@@ -14,5 +14,5 @@ Revised cluster status:
+ Online: [ yingying.site ]
+ 
+  rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+- rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++ rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+diff --git a/pengine/test10/unmanaged-stop-2.summary b/pengine/test10/unmanaged-stop-2.summary
+index 7a0f680..ebde009 100644
+--- a/pengine/test10/unmanaged-stop-2.summary
++++ b/pengine/test10/unmanaged-stop-2.summary
+@@ -3,7 +3,7 @@ Current cluster status:
+ Online: [ yingying.site ]
+ 
+  rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+- rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++ rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+ Transition Summary:
+  * Stop    rsc1	(yingying.site - blocked)
+@@ -14,5 +14,5 @@ Revised cluster status:
+ Online: [ yingying.site ]
+ 
+  rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+- rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++ rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+diff --git a/pengine/test10/unmanaged-stop-3.summary b/pengine/test10/unmanaged-stop-3.summary
+index 9edcfd5..b37c76e 100644
+--- a/pengine/test10/unmanaged-stop-3.summary
++++ b/pengine/test10/unmanaged-stop-3.summary
+@@ -4,7 +4,7 @@ Online: [ yingying.site ]
+ 
+  Resource Group: group1
+      rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+-     rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++     rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+ Transition Summary:
+  * Stop    rsc1	(yingying.site - blocked)
+@@ -17,5 +17,5 @@ Online: [ yingying.site ]
+ 
+  Resource Group: group1
+      rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+-     rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++     rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+ 
+diff --git a/pengine/test10/unmanaged-stop-4.summary b/pengine/test10/unmanaged-stop-4.summary
+index 96996c3..dae6cf3 100644
+--- a/pengine/test10/unmanaged-stop-4.summary
++++ b/pengine/test10/unmanaged-stop-4.summary
+@@ -4,7 +4,7 @@ Online: [ yingying.site ]
+ 
+  Resource Group: group1
+      rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+-     rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++     rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+      rsc3	(ocf::heartbeat:Dummy):	Stopped 
+ 
+ Transition Summary:
+@@ -18,6 +18,6 @@ Online: [ yingying.site ]
+ 
+  Resource Group: group1
+      rsc1	(ocf::pacemaker:Dummy):	Started yingying.site 
+-     rsc2	(ocf::pacemaker:Dummy):	Started yingying.site (unmanaged) FAILED 
++     rsc2	(ocf::pacemaker:Dummy):	FAILED yingying.site (unmanaged) 
+      rsc3	(ocf::heartbeat:Dummy):	Stopped 
+ 
+diff --git a/pengine/test10/whitebox-fail1.summary b/pengine/test10/whitebox-fail1.summary
+index 8bf6d52..02d0f8e 100644
+--- a/pengine/test10/whitebox-fail1.summary
++++ b/pengine/test10/whitebox-fail1.summary
+@@ -3,13 +3,13 @@ Current cluster status:
+ Online: [ 18node1 18node2 18node3 lxc2:container2 ]
+ OFFLINE: [ lxc1:container1 ]
+ 
+- container1	(ocf::heartbeat:VirtualDomain):	Started 18node2 FAILED
++ container1	(ocf::heartbeat:VirtualDomain):	FAILED 18node2 
+  container2	(ocf::heartbeat:VirtualDomain):	Started 18node2
+  shoot1	(stonith:fence_xvm):	Started 18node3
+  Clone Set: M-clone [M]
+      Started: [ 18node1 18node2 18node3 lxc2 ]
+  A	(ocf::pacemaker:Dummy):	Started 18node1
+- B	(ocf::pacemaker:Dummy):	Started lxc1 FAILED
++ B	(ocf::pacemaker:Dummy):	FAILED lxc1 
+  C	(ocf::pacemaker:Dummy):	Started lxc2
+  D	(ocf::pacemaker:Dummy):	Started 18node1
+ 
+diff --git a/pengine/test10/whitebox-fail2.summary b/pengine/test10/whitebox-fail2.summary
+index 81407d3..0e53524 100644
+--- a/pengine/test10/whitebox-fail2.summary
++++ b/pengine/test10/whitebox-fail2.summary
+@@ -3,13 +3,13 @@ Current cluster status:
+ Online: [ 18node1 18node2 18node3 lxc2:container2 ]
+ OFFLINE: [ lxc1:container1 ]
+ 
+- container1	(ocf::heartbeat:VirtualDomain):	Started 18node2 FAILED
++ container1	(ocf::heartbeat:VirtualDomain):	FAILED 18node2 
+  container2	(ocf::heartbeat:VirtualDomain):	Started 18node2
+  shoot1	(stonith:fence_xvm):	Started 18node3
+  Clone Set: M-clone [M]
+      Started: [ 18node1 18node2 18node3 lxc2 ]
+  A	(ocf::pacemaker:Dummy):	Started 18node1
+- B	(ocf::pacemaker:Dummy):	Started lxc1 FAILED
++ B	(ocf::pacemaker:Dummy):	FAILED lxc1 
+  C	(ocf::pacemaker:Dummy):	Started lxc2
+  D	(ocf::pacemaker:Dummy):	Started 18node1
+ 

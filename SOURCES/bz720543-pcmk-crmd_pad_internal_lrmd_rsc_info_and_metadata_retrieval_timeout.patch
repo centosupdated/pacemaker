@@ -1,0 +1,30 @@
+commit 21172ada434f549515d4480e821872b8cbd12566
+Author: David Vossel <dvossel@redhat.com>
+Date:   Thu Oct 10 17:30:40 2013 -0500
+
+    Low: crmd: Pad internal lrmd rsc_info and metadata retrieval timeout
+    
+    (cherry picked from commit 5c21a6b6e7789da50111f3d955593c7fbda1ddc2)
+
+diff --git a/lib/lrmd/lrmd_client.c b/lib/lrmd/lrmd_client.c
+index e577293..d037022 100644
+--- a/lib/lrmd/lrmd_client.c
++++ b/lib/lrmd/lrmd_client.c
+@@ -1437,7 +1437,7 @@ lrmd_api_get_rsc_info(lrmd_t * lrmd, const char *rsc_id, enum lrmd_call_options
+ 
+     crm_xml_add(data, F_LRMD_ORIGIN, __FUNCTION__);
+     crm_xml_add(data, F_LRMD_RSC_ID, rsc_id);
+-    lrmd_send_command(lrmd, LRMD_OP_RSC_INFO, data, &output, 0, options, TRUE);
++    lrmd_send_command(lrmd, LRMD_OP_RSC_INFO, data, &output, 30000, options, TRUE);
+     free_xml(data);
+ 
+     if (!output) {
+@@ -1743,7 +1743,7 @@ generic_get_metadata(const char *standard, const char *provider, const char *typ
+                                                    type,
+                                                    "meta-data",
+                                                    0,
+-                                                   5000,
++                                                   30000,
+                                                    NULL);
+ 
+     if (!(services_action_sync(action))) {
