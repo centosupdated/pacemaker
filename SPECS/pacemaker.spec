@@ -2,7 +2,7 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 19
+%global specversion 29
 %global upstream_prefix pacemaker
 %global upstream_version Pacemaker-1.1.10
 
@@ -118,6 +118,36 @@ Patch55:        bz720543-pcmk-command_line_tools_should_stop_after_an_assertion_
 Patch56:        bz720543-pcmk-pe_probe_containers_not_expected_to_be_up.patch
 Patch57:        bz720543-pcmk-pcmk_remote_ipv6_support.patch
 Patch58:        bz1028627-pcmk-fix_controld_use_corosync2_dlm_variant.patch
+Patch59:        bz720543-pcmk-tools_fixes_formatting_of_remote_nodes_in_crm_mon_and_crm_simulate.patch
+Patch60:        bz720543-pcmk-corosync_attempt_to_retrieve_a_peer_s_node_name_if_it_is_not_already_known.patch
+Patch61:        bz720543-pcmk-removes_unnecessary_newlines_in_crm_resource_o_output.patch
+Patch62:        bz1057697-pcmk-services_detect_missing_agents_and_permission_errors_before_forking.patch
+Patch63:        bz1057697-pcmk-use_native_dbus_library_for_systemd_support_to_avoid_problematic_use_of_threads.patch
+Patch64:        bz1057697-pcmk-use_native_dbus_library_for_systemd_async_support_to_avoid_problematic_use_of_threads.patch
+Patch65:        bz1057697-pcmk-systemd_simplify_dbus_api_usage.patch
+Patch66:        bz1057697-pcmk-portability_use_basic_types_for_dbus_compatability_struct.patch
+Patch67:        bz1057697-pcmk-use_native_dbus_library_for_upstart_support_to_avoid_problematic_use_of_threads.patch
+Patch68:        bz1057697-pcmk-dbus_use_native_function_for_adding_arguments_to_messages.patch
+Patch69:        bz1057697-pcmk-services_keep_dbus_build_support_optional.patch
+Patch70:        bz1060205-pcmk-mcp_tell_systemd_not_to_respawn_us_if_we_return_100.patch
+Patch71:        bz1064519-pcmk-controld-handles-dlm-startup-fencing.patch
+Patch72:        bz1067536-pcmk-controld-wait-for-address-list.patch
+Patch73:        bz1069284-pcmk-prevent_resources_in_an_anti_colocation_from_even_temporarily_running_on_a_same_node.patch
+Patch74:        bz1070916-pcmk-send_details_of_stonith_api_time_and_stonith_api_kick_to_syslog.patch
+Patch75:        bz1070916-pcmk-fencing_pass_the_correct_options_when_looking_up_the_history_by_node_name.patch
+Patch76:        bz1070916-pcmk-api_time_helper_now_returns_when_the_most_recent_fencing_operation_completed.patch
+Patch77:        bz1070916-pcmk-crm_report_allow_ssh_alternatives_to_be_used.patch
+Patch78:        bz1070916-pcmk-crm_report_additional_dlm_detail.patch
+Patch79:        bz1070916-pcmk-crm_report_only_gather_dlm_data_if_dlm_controld_is_running.patch
+Patch80:        bz1070916-pcmk-pe_gracefully_handle_bad_values_for_xml_attr_transition_magic.patch
+Patch81:        bz1070916-pcmk-crmd_gracefully_handle_actions_that_cannot_be_initiated.patch
+Patch82:        bz1070916-pcmk-test_tools_set_up_override_for_local_schema_file_locations.patch
+Patch83:        bz1070916-pcmk-pengine_update_regression_tests.patch
+Patch84:        bz1070916-pcmk-crm_resource_prevent_use_of_null.patch
+Patch85:        bz1070916-pcmk-systemd_prevent_use_of_null_when_determining_if_an_agent_exists.patch
+Patch86:        bz1070916-pcmk-fencing_remove_shadow_definition_and_use_of_variable_progress.patch
+Patch87:        bz1078504-pcmk-pengine_fixes_invalid_transition_caused_by_clones_with_more_than_10_instances.patch
+Patch88:        bz1064519-pcmk-remove_q_0_from_default_dlm_controld_arguments.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -151,7 +181,7 @@ Requires:      libqb > 0.11.0
 
 # Enables optional functionality
 BuildRequires: ncurses-devel openssl-devel libselinux-devel docbook-style-xsl
-BuildRequires: bison byacc flex help2man gnutls-devel
+BuildRequires: bison byacc flex help2man gnutls-devel dbus-devel
 
 %if %{defined _unitdir}
 BuildRequires: systemd-devel
@@ -364,6 +394,36 @@ manager for Corosync, CMAN and/or Linux-HA.
 %patch56 -p1
 %patch57 -p1
 %patch58 -p1
+%patch59 -p1
+%patch60 -p1
+%patch61 -p1
+%patch62 -p1
+%patch63 -p1
+%patch64 -p1
+%patch65 -p1
+%patch66 -p1
+%patch67 -p1
+%patch68 -p1
+%patch69 -p1
+%patch70 -p1
+%patch71 -p1
+%patch72 -p1
+%patch73 -p1
+%patch74 -p1
+%patch75 -p1
+%patch76 -p1
+%patch77 -p1
+%patch78 -p1
+%patch79 -p1
+%patch80 -p1
+%patch81 -p1
+%patch82 -p1
+%patch83 -p1
+%patch84 -p1
+%patch85 -p1
+%patch86 -p1
+%patch87 -p1
+%patch88 -p1
 
 # Force the local time
 #
@@ -392,6 +452,9 @@ sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 %endif
 
 make %{_smp_mflags} V=1 docdir=%{pcmk_docdir} all
+
+%check
+./BasicSanity.sh -V pengine cli
 
 %install
 rm -rf %{buildroot}
@@ -422,6 +485,8 @@ find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 
 # Do not package these either
 rm -f %{buildroot}/%{_libdir}/service_crm.so
+rm -f %{buildroot}/%{_sbindir}/fence_legacy
+rm -f %{buildroot}/%{_mandir}/man8/fence_legacy.*
 find %{buildroot} -name 'o2cb*' -type f -print0 | xargs -0 rm -f
 
 # Don't ship init scripts for systemd based platforms
@@ -500,7 +565,6 @@ exit 0
 %{_sbindir}/crm_master
 %{_sbindir}/crm_node
 %{_sbindir}/attrd_updater
-%{_sbindir}/fence_legacy
 %{_sbindir}/fence_pcmk
 %{_sbindir}/stonith_admin
 
@@ -516,7 +580,6 @@ exit 0
 %doc %{_mandir}/man8/crm_node.*
 %doc %{_mandir}/man8/crm_master.*
 %doc %{_mandir}/man8/fence_pcmk.*
-%doc %{_mandir}/man8/fence_legacy.*
 %doc %{_mandir}/man8/pacemakerd.*
 %doc %{_mandir}/man8/stonith_admin.*
 
@@ -636,6 +699,67 @@ exit 0
 %doc AUTHORS
 
 %changelog
+* Tue Mar 25 2014 David Vossel <dvossel@redhat.com> - 1.1.10-29
+
+- Low: controld: Remove '-q 0' from default dlm_controld arguments
+    Resolves: rhbz#1064519
+
+* Tue Mar 25 2014 David Vossel <dvossel@redhat.com> - 1.1.10-28
+
+- Fix: pengine: fixes invalid transition caused by clones with more than 10 instances
+    Resolves: rhbz#1078504
+
+* Fri Feb 28 2014 Andrew Beekhof <beekhof@redhat.com> - 1.1.10-27
+
+- crm_resource: Prevent use-of-NULL
+- systemd: Prevent use-of-NULL when determining if an agent exists
+- Fencing: Remove shadow definition and use of variable 'progress'
+    Resolves: rhbz#1070916
+
+* Thu Feb 27 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-26
+
+- Run automated regression tests after every build
+- Fencing: Send details of stonith_api_time() and stonith_api_kick() to syslog
+- Fencing: Pass the correct options when looking up the history by node name
+- Fencing: stonith_api_time_helper now returns when the most recent fencing operation completed
+- crm_report: Additional dlm detail if dlm_controld is running
+- crmd: Gracefully handle actions that cannot be initiated
+- pengine: Gracefully handle bad values for XML_ATTR_TRANSITION_MAGIC
+    Resolves: rhbz#1070916
+
+* Tue Feb 25 2014 David Vossel <dvossel@redhat.com> - 1.1.10-25
+
+- pengine: cl#5187 - Prevent resources in an anti-colocation from even temporarily running on a same node
+    Resolves: rhbz#1069284
+
+* Thu Feb 20 2014 David Vossel <dvossel@redhat.com> - 1.1.10-24
+
+- controld: handling startup fencing within the controld agent, not the dlm
+    Resolves: rhbz#1064519
+- controld: Do not consider the dlm up until the address list is present
+    Resolves: rhbz#1067536
+
+* Wed Feb 12 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-23
+
+- mcp: Tell systemd not to respawn us if we return 100
+- services: Detect missing agents and permission errors before forking
+- Use native DBus library for systemd support to avoid problematic use of threads
+    Resolves: rhbz#720543 (aka. 1057697)
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 1.1.10-22
+- Mass rebuild 2013-12-27
+
+* Wed Dec 04 2013 David Vossel <dvossel@redhat.com> - 1.1.10-21
+
+- Fix: Removes unnecessary newlines in crm_resource -O output
+    Resolves: rhbz#720543
+
+* Thu Nov 14 2013 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-20
+
+- Fix: tools: Fixes formatting of remote-nodes in crm_mon and crm_simulate
+- Fix: Corosync: Attempt to retrieve a peers node name if it is not already known
+    Resolves: rhbz#720543
+
 * Thu Nov 14 2013 David Vossel <dvossel@redhat.com> - 1.1.10-19
 - Fix: controld: Use the correct variant of dlm_controld for
   corosync-2 clusters
@@ -647,7 +771,7 @@ exit 0
 - High: remote: Add support for ipv6 into pacemaker_remote daemon
     Resolves: rhbz#720543
 
-* Wed Nov 06 2013 Andrew Beekhof <beekhof@redhat.com> - 1.1.10-17
+* Wed Nov 06 2013 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-17
 
     Resolves: rhbz#720543
 
@@ -675,7 +799,7 @@ exit 0
 - Fix: remote: Handle endian changes between client and server and improve forward compatibility
     Resolves: rhbz#720543
 
-* Mon Oct 07 2013 Andrew Beekhof <beekhof@redhat.com> - 1.1.10-16
+* Mon Oct 07 2013 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-16
 
 - Remove unsupported resource agent
 - Log: crmd: Supply arguments in the correct order

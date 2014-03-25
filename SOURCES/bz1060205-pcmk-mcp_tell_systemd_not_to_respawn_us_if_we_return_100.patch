@@ -1,0 +1,18 @@
+commit 8e0d074cd9dac515a95e49af23331e5d06b66fae
+Author: Andrew Beekhof <andrew@beekhof.net>
+Date:   Wed Feb 12 23:10:16 2014 +1100
+
+    Fix: mcp: Tell systemd not to respawn us if we return 100
+
+diff --git a/mcp/pacemaker.service.in b/mcp/pacemaker.service.in
+index 4d7e308..b5f1ffc 100644
+--- a/mcp/pacemaker.service.in
++++ b/mcp/pacemaker.service.in
+@@ -17,6 +17,7 @@ Type=simple
+ KillMode=process
+ NotifyAccess=main
+ SysVStartPriority=99
++SuccessExitStatus=100
+ EnvironmentFile=-@sysconfdir@/sysconfig/pacemaker
+ 
+ ExecStart=@sbindir@/pacemakerd -f
