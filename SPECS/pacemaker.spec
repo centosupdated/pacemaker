@@ -2,7 +2,7 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 29
+%global specversion 31
 %global upstream_prefix pacemaker
 %global upstream_version Pacemaker-1.1.10
 
@@ -148,6 +148,39 @@ Patch85:        bz1070916-pcmk-systemd_prevent_use_of_null_when_determining_if_a
 Patch86:        bz1070916-pcmk-fencing_remove_shadow_definition_and_use_of_variable_progress.patch
 Patch87:        bz1078504-pcmk-pengine_fixes_invalid_transition_caused_by_clones_with_more_than_10_instances.patch
 Patch88:        bz1064519-pcmk-remove_q_0_from_default_dlm_controld_arguments.patch
+Patch89:        bz1078078-pcmk-crmd_correctly_react_to_successful_unfencing_operations.patch
+Patch90:        bz1078078-pcmk-pe_indicate_the_type_of_fencing_in_the_fencing_operation_key.patch
+Patch91:        bz1078078-pcmk-pe_potential_memory_leak.patch
+Patch92:        bz1078078-pcmk-pe_fix_comments_and_formatting_for_pe_ordering_enum.patch
+Patch93:        bz1078078-pcmk-pe_ensure_actions_like_shutdown_and_fence_have_a_unique_key.patch
+Patch94:        bz1078078-pcmk-pe_include_stonith_operation_in_dot_graph_regression_test_results.patch
+Patch95:        bz1078078-pcmk-pe_include_stonith_operation_in_the_summary_results_and_handle_unfencing.patch
+Patch96:        bz1078078-pcmk-pe_store_non_resource_actions_in_a_hashtable_where_we_can_easily_and_cheaply_find_them_again.patch
+Patch97:        bz1078078-pcmk-pe_automatically_re_unfence_a_node_if_the_fencing_device_definition_changes.patch
+Patch98:        bz1078078-pcmk-pe_fencing_devices_default_to_only_requiring_quorum_in_order_to_start.patch
+Patch99:        bz1078078-pcmk-pe_delay_unfencing_until_after_we_know_the_state_of_all_resources_that_require_unfencing.patch
+Patch100:       bz1078078-pcmk-lrmd_provide_stderr_output_from_agents_if_available_otherwise_fall_back_to_stdout.patch
+Patch101:       bz1078078-pcmk-crmd_report_unsuccessful_unfencing_operations.patch
+Patch102:       bz1078078-pcmk-fencing_automatically_switch_from_list_to_status_to_static_list_if_those_actions_are_not_advertised_in_the_metadata.patch
+Patch103:       bz1078078-pcmk-filter_self_fencing_at_the_peers_to_allow_unfencing_to_work_correctly.patch
+Patch104:       bz1078078-pcmk-pe_ensure_unfencing_occurs_before_fencing_devices_are_re_probed.patch
+Patch105:       bz1078078-pcmk-logging_daemons_always_get_a_log_file_unless_explicitly_set_to_configured_none.patch
+Patch106:       bz1078078-pcmk-logging_simplify_processing_of_logging_directives.patch
+Patch107:       bz1078078-pcmk-lrmd_expose_logging_variables_expected_by_ocf_agents.patch
+Patch108:       bz1078078-pcmk-fencing_correctly_record_which_peer_performed_the_fencing_operation.patch
+Patch109:       bz1078078-pcmk-crmd_do_not_erase_the_status_section_for_unfenced_nodes.patch
+Patch110:       bz1078078-pcmk-crmd_device_isn_t_hooked_up_yet_don_t_bother_logging_it.patch
+Patch111:       bz1078078-pcmk-pe_ensure_unfencing_only_happens_once_even_if_the_transition_is_interrupted.patch
+Patch112:       bz1078078-pcmk-pe_do_not_unfence_nodes_that_are_offline_unclean_or_shutting_down.patch
+Patch113:        bz1078078-pcmk-warn_about_fencing_when_fencing_is_disabled.patch
+Patch114:        bz1078078-pcmk-crmd_do_not_overwrite_existing_node_state_when_fencing_completes.patch
+Patch115:        bz1078078-pcmk-unfencing_is_based_on_device_probes_there_is_no_need_to_unfence_when_normal_resources_are_found_active.patch
+Patch116:        bz1078078-pcmk-pe_repair_regression_tests.patch
+Patch117:        bz1078078-pcmk-crm_resource_wait_for_the_correct_number_of_replies_when_cleaning_up_resources.patch
+Patch118:        bz1078078-pcmk-crm_report_suppress_logging_errors_after_the_target_directory_has_been_compressed.patch
+Patch119:        bz1078078-pcmk-fence_using_all_required_devices.patch
+Patch120:        bz1078078-pcmk-execute_all_required_fencing_devices_regardless_of_what_topology_level_they_are_at.patch
+Patch121:        bz1078078-pcmk-default_to_off_when_agent_does_not_advertise_reboot_in_metadata.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -335,95 +368,9 @@ manager for Corosync, CMAN and/or Linux-HA.
 
 
 %prep
-%setup -q -n %{upstream_prefix}-%{upstream_version}
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-%patch8 -p1
-%patch9 -p1
-%patch10 -p1
-%patch11 -p1
-%patch12 -p1
-%patch13 -p1
-%patch14 -p1
-%patch15 -p1
-%patch16 -p1
-%patch17 -p1
-%patch18 -p1
-%patch19 -p1
-%patch20 -p1
-%patch21 -p1
-%patch22 -p1
-%patch23 -p1
-%patch24 -p1
-%patch25 -p1
-%patch26 -p1
-%patch27 -p1
-%patch28 -p1
-%patch29 -p1
-%patch30 -p1
-%patch31 -p1
-%patch32 -p1
-%patch33 -p1
-%patch34 -p1
-%patch35 -p1
-%patch36 -p1
-%patch37 -p1
-%patch38 -p1
-%patch39 -p1
+%autosetup -n %{upstream_prefix}-%{upstream_version} -p1
 
-%patch41 -p1
-%patch42 -p1
-%patch43 -p1
-%patch44 -p1
-%patch45 -p1
-%patch46 -p1
-%patch47 -p1
-%patch48 -p1
-%patch49 -p1
-%patch50 -p1
-%patch51 -p1
-%patch52 -p1
-%patch53 -p1
-%patch54 -p1
-%patch55 -p1
-%patch56 -p1
-%patch57 -p1
-%patch58 -p1
-%patch59 -p1
-%patch60 -p1
-%patch61 -p1
-%patch62 -p1
-%patch63 -p1
-%patch64 -p1
-%patch65 -p1
-%patch66 -p1
-%patch67 -p1
-%patch68 -p1
-%patch69 -p1
-%patch70 -p1
-%patch71 -p1
-%patch72 -p1
-%patch73 -p1
-%patch74 -p1
-%patch75 -p1
-%patch76 -p1
-%patch77 -p1
-%patch78 -p1
-%patch79 -p1
-%patch80 -p1
-%patch81 -p1
-%patch82 -p1
-%patch83 -p1
-%patch84 -p1
-%patch85 -p1
-%patch86 -p1
-%patch87 -p1
-%patch88 -p1
+# Add '-S git' to have RPM generate a git repo out of the patches
 
 # Force the local time
 #
@@ -435,6 +382,9 @@ find . -exec touch \{\} \;
 
 %build
 ./autogen.sh
+
+# For some reason, 'Apache Configuration' is no longer accepted by publican/Kate.pm on RHEL7
+sed -i 's/Apache Configuration/Bash/'  doc/Clusters_from_Scratch/en-US/Ch-Apache.txt
 
 # RHEL <= 5 does not support --docdir
 docdir=%{pcmk_docdir} %{configure}                 \
@@ -699,6 +649,35 @@ exit 0
 %doc AUTHORS
 
 %changelog
+* Thu Apr 17 2014 David Vossel <dvossel@redhat.com> - 1.1.10-31
+
+- fencing: Fence using all required devices
+- fencing: Execute all required fencing devices regardless of what topology level they are at
+- fencing: default to 'off' when agent does not advertise 'reboot' in metadata
+    Resolves: rhbz#1078078
+
+* Mon Apr 14 2014 Andrew Beekhof <abeekhof@redhat.com> 1.1.10-30
+
+- crmd: Do not erase the status section for unfenced nodes
+- crmd: Correctly react to successful unfencing operations
+- crmd: Report unsuccessful unfencing operations
+- crmd: Do not overwrite existing node state when fencing completes
+- fencing: Correctly record which peer performed the fencing operation
+- fencing: Automatically switch from 'list' to 'status' to 'static-list' if those actions are not advertised in the metadata
+- fencing: Filter self-fencing at the peers to allow unfencing to work correctly
+- pengine: Automatically re-unfence a node if the fencing device definition changes
+- pengine: Fencing devices default to only requiring quorum in order to start
+- pengine: Delay unfencing until after we know the state of all resources that require unfencing
+- pengine: Ensure unfencing occurs before fencing devices are (re-)probed
+- pengine: Ensure unfencing only happens once, even if the transition is interrupted
+- pengine: Do not unfence nodes that are offline, unclean or shutting down
+- pengine: Unfencing is based on device probes, there is no need to unfence when normal resources are found active
+- logging: daemons always get a log file, unless explicitly set to configured 'none'
+- lrmd: Expose logging variables expected by OCF agents
+- crm_report: Suppress logging errors after the target directory has been compressed
+- crm_resource: Wait for the correct number of replies when cleaning up resources
+    Resolves: rhbz#1078078
+
 * Tue Mar 25 2014 David Vossel <dvossel@redhat.com> - 1.1.10-29
 
 - Low: controld: Remove '-q 0' from default dlm_controld arguments
@@ -706,7 +685,7 @@ exit 0
 
 * Tue Mar 25 2014 David Vossel <dvossel@redhat.com> - 1.1.10-28
 
-- Fix: pengine: fixes invalid transition caused by clones with more than 10 instances
+- pengine: fixes invalid transition caused by clones with more than 10 instances
     Resolves: rhbz#1078504
 
 * Fri Feb 28 2014 Andrew Beekhof <beekhof@redhat.com> - 1.1.10-27
