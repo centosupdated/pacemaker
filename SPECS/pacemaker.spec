@@ -2,7 +2,7 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 31
+%global specversion 32
 %global upstream_prefix pacemaker
 %global upstream_version Pacemaker-1.1.10
 
@@ -181,6 +181,7 @@ Patch118:        bz1078078-pcmk-crm_report_suppress_logging_errors_after_the_tar
 Patch119:        bz1078078-pcmk-fence_using_all_required_devices.patch
 Patch120:        bz1078078-pcmk-execute_all_required_fencing_devices_regardless_of_what_topology_level_they_are_at.patch
 Patch121:        bz1078078-pcmk-default_to_off_when_agent_does_not_advertise_reboot_in_metadata.patch
+Patch122:        bz1115024-pcmk-handle_systemd_reporting_done_before_a_resource_is_actually_stopped.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -649,6 +650,11 @@ exit 0
 %doc AUTHORS
 
 %changelog
+* Fri Jul 04 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-32
+
+- Fix: lrmd: Handle systemd reporting 'done' before a resource is actually stopped
+    Resolves: rhbz#1115024
+
 * Thu Apr 17 2014 David Vossel <dvossel@redhat.com> - 1.1.10-31
 
 - fencing: Fence using all required devices
