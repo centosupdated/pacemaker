@@ -2,9 +2,10 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 32
-%global upstream_prefix pacemaker
-%global upstream_version Pacemaker-1.1.10
+%global specversion 22
+%global commit a14efad51ca8f1e3742fd8520e051cd7a0864f04
+%global shortcommit %(c=%{commit}; echo ${c:0:7})
+%global github_owner ClusterLabs
 
 # Turn off the auto compilation of python files not in the site-packages directory
 # Needed so that the -devel package is multilib compliant
@@ -46,148 +47,49 @@
 %endif
 
 %if %{with pre_release}
-%global pcmk_release 0.%{specversion}.%{upstream_version}.git
+%global pcmk_release 0.%{specversion}.%{shortcommit}.git
 %else
 %global pcmk_release %{specversion}
 %endif
 
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
-Version:       1.1.10
-Release:       %{pcmk_release}%{?dist}.1
+Version:       1.1.12
+Release:       %{pcmk_release}%{?dist}
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
 
-Source0:       https://github.com/ClusterLabs/pacemaker/archive/%{upstream_version}.tar.gz
-Patch1:        pacemaker-fix_crmd_prevent_recurring_monitors_being_cancelled_due_to_notify_operations.patch
-Patch2:        pacemaker-fix_pe_do_not_restart_resources_that_depend_on_unmanaged_resources.patch
-Patch3:        pacemaker-fix_crmd_prevent_crash_by_passing_log_arguments_in_the_correct_order.patch
-Patch4:        pacemaker-fix_pe_do_not_re-allocate_clone_instances_that_are_blocked_in_the_stopped_state.patch
-Patch5:        pacemaker-fix_pe_do_not_allow_colocation_with_blocked_clone_instances.patch
-Patch6:        pacemaker-test_pe_do_not_allow_colocation_with_blocked_clone_instances.patch
-Patch7:        pacemaker-fix_systemd_prevent_glib_assertion_-_only_call_g_error_free_with_non-null_arguments.patch
-Patch8:        pacemaker-fix_logging_glib_crit_messages_should_not_produce_core_files_by_default.patch
-Patch9:        pacemaker-doc_controld_update_the_description.patch
-Patch10:        pacemaker-fix_pe_correctly_account_for_the_location_preferences_of_things_colocated_with_a_group.patch
-Patch11:        pacemaker-log_crm_mon_clean_up_the_output_for_failed_operations.patch
-Patch12:        pacemaker-fix_cib_correctly_log_short-form_xml_diffs.patch
-Patch13:        pacemaker-fix_crmd_correcty_update_the_history_cache_when_recurring_ops_change_their_return_code.patch
-Patch14:        pacemaker-log_pe_better_indicate_when_a_resource_has_failed.patch
-Patch15:        pacemaker-test_pe_better_indicate_when_a_resource_has_failed.patch
-Patch16:        pacemaker-fix_services_prevent_use-of-null_in_g_error_free.patch
-Patch17:        pcmk-fencing_support_agents_that_need_the_host_to_be_unfenced_at_startup.patch
-Patch18:        pcmk-crm_report_collect_corosync_quorum_data.patch
-Patch19:        bz902407-pcmk-location_constraints_are_allowed_to_specify_a_role.patch
-Patch20:        bz902407-pcmk-crm_resource_handle_ban_for_master_slave_resources_as_advertised.patch
-Patch21:	pacemaker-fix-setting-remote-node-attributes.patch
-Patch22:	pacemaker-fix-orphaned-connection-resources.patch
-Patch23:	pacemaker-add-RemoteLXC-cts-test.patch
-Patch24:        bz902407-pcmk-provide_a_meaningful_error_if_master_is_used_for_primitives_and_groups.patch
-Patch25:        bz996576-pcmk-observe_pcmk_host_list_during_automatic_unfencing.patch
-Patch26:        bz996576-pcmk-crm_report_correctly_redirect_error_message_to_dev_null.patch
-Patch27:        bz1011618-pcmk-consistently_use_slave_as_the_role_for_unpromoted_master_slave_resources.patch
-Patch28:        bz902407-pcmk-pe_location_constraints_with_role_started_should_prevent_masters_from_running_at_all.patch
-Patch29:        bz902407-pcmk-crm_resource_observe_master_modifier_for_move.patch
-Patch30:        bz996850-pcmk-log_crmd_supply_arguments_in_the_correct_order.patch
-Patch31:        bz720543-pcmk-crmd_don_t_add_node_state_to_cib_if_we_have_not_seen_or_fenced_this_node_yet.patch
-Patch32:        bz720543-pcmk-prevent_use_of_null_when_ping_resources_do_not_define_a_host_list.patch
-Patch33:        bz720543-pcmk-reduce_duplication_by_merging_the_lrmd_exec_rc_enum_with_ocf_exitcode.patch
-Patch34:        bz720543-pcmk-pe_don_t_prevent_clones_from_running_due_to_dependant_resources.patch
-Patch35:        bz720543-pcmk-pe_update_regression_test_scores.patch
-Patch36:        bz720543-pcmk-cib_allow_values_to_be_added_updated_and_removed_in_a_single_update.patch
-Patch37:        bz720543-pcmk-crm_report_record_the_output_of_the_collector.patch
-Patch38:        bz720543-pcmk-crm_report_do_not_print_garbage_when_collecting_from_the_local_node.patch
-Patch39:        bz720543-pcmk-ipc_raise_the_default_buffer_size_to_128k.patch
-
-Patch41:        bz720543-pcmk-lrmd_correctly_cancel_monitor_actions_for_lsb_systemd_service_resources_on_cleaning_up.patch
-Patch42:        bz720543-pcmk-fencing_do_not_broadcast_suicide_if_the_on_action_is_being_executed.patch
-Patch43:        bz720543-pcmk-fencing_allow_fencing_for_node_after_topology_entries_are_deleted.patch
-Patch44:        bz720543-pcmk-iso8601_prevent_dates_from_jumping_backwards_a_day_in_some_timezones.patch
-Patch45:        bz720543-pcmk-crmd_correctly_update_expected_state_when_the_previous_dc_shuts_down.patch
-Patch46:        bz720543-pcmk-crm_resource_wait_for_all_replies_when_cleaning_up_resources.patch
-Patch47:        bz720543-pcmk-cli_do_not_enabled_blackbox_for_cli_tools.patch
-Patch48:        bz720543-pcmk-crmd_cache_rsc_info_retrieved_from_lrmd_and_pacemaker_remoted.patch
-Patch49:        bz720543-pcmk-crmd_pad_internal_lrmd_rsc_info_and_metadata_retrieval_timeout.patch
-Patch50:        bz720543-pcmk-remote_properly_version_the_remote_connection_protocol.patch
-Patch51:        bz720543-pcmk-remote_improved_logging_of_recv_errors.patch
-Patch52:        bz720543-pcmk-ipc_use_the_higher_of_the_configured_buffer_size_or_the_default.patch
-Patch53:        bz720543-pcmk-fencing_deep_copy_current_topology_level_list_on_remote_op.patch
-Patch54:        bz720543-pcmk-remote_handle_endian_changes_between_client_and_server_and_improve_forward_compatibility.patch
-Patch55:        bz720543-pcmk-command_line_tools_should_stop_after_an_assertion_failure.patch
-Patch56:        bz720543-pcmk-pe_probe_containers_not_expected_to_be_up.patch
-Patch57:        bz720543-pcmk-pcmk_remote_ipv6_support.patch
-Patch58:        bz1028627-pcmk-fix_controld_use_corosync2_dlm_variant.patch
-Patch59:        bz720543-pcmk-tools_fixes_formatting_of_remote_nodes_in_crm_mon_and_crm_simulate.patch
-Patch60:        bz720543-pcmk-corosync_attempt_to_retrieve_a_peer_s_node_name_if_it_is_not_already_known.patch
-Patch61:        bz720543-pcmk-removes_unnecessary_newlines_in_crm_resource_o_output.patch
-Patch62:        bz1057697-pcmk-services_detect_missing_agents_and_permission_errors_before_forking.patch
-Patch63:        bz1057697-pcmk-use_native_dbus_library_for_systemd_support_to_avoid_problematic_use_of_threads.patch
-Patch64:        bz1057697-pcmk-use_native_dbus_library_for_systemd_async_support_to_avoid_problematic_use_of_threads.patch
-Patch65:        bz1057697-pcmk-systemd_simplify_dbus_api_usage.patch
-Patch66:        bz1057697-pcmk-portability_use_basic_types_for_dbus_compatability_struct.patch
-Patch67:        bz1057697-pcmk-use_native_dbus_library_for_upstart_support_to_avoid_problematic_use_of_threads.patch
-Patch68:        bz1057697-pcmk-dbus_use_native_function_for_adding_arguments_to_messages.patch
-Patch69:        bz1057697-pcmk-services_keep_dbus_build_support_optional.patch
-Patch70:        bz1060205-pcmk-mcp_tell_systemd_not_to_respawn_us_if_we_return_100.patch
-Patch71:        bz1064519-pcmk-controld-handles-dlm-startup-fencing.patch
-Patch72:        bz1067536-pcmk-controld-wait-for-address-list.patch
-Patch73:        bz1069284-pcmk-prevent_resources_in_an_anti_colocation_from_even_temporarily_running_on_a_same_node.patch
-Patch74:        bz1070916-pcmk-send_details_of_stonith_api_time_and_stonith_api_kick_to_syslog.patch
-Patch75:        bz1070916-pcmk-fencing_pass_the_correct_options_when_looking_up_the_history_by_node_name.patch
-Patch76:        bz1070916-pcmk-api_time_helper_now_returns_when_the_most_recent_fencing_operation_completed.patch
-Patch77:        bz1070916-pcmk-crm_report_allow_ssh_alternatives_to_be_used.patch
-Patch78:        bz1070916-pcmk-crm_report_additional_dlm_detail.patch
-Patch79:        bz1070916-pcmk-crm_report_only_gather_dlm_data_if_dlm_controld_is_running.patch
-Patch80:        bz1070916-pcmk-pe_gracefully_handle_bad_values_for_xml_attr_transition_magic.patch
-Patch81:        bz1070916-pcmk-crmd_gracefully_handle_actions_that_cannot_be_initiated.patch
-Patch82:        bz1070916-pcmk-test_tools_set_up_override_for_local_schema_file_locations.patch
-Patch83:        bz1070916-pcmk-pengine_update_regression_tests.patch
-Patch84:        bz1070916-pcmk-crm_resource_prevent_use_of_null.patch
-Patch85:        bz1070916-pcmk-systemd_prevent_use_of_null_when_determining_if_an_agent_exists.patch
-Patch86:        bz1070916-pcmk-fencing_remove_shadow_definition_and_use_of_variable_progress.patch
-Patch87:        bz1078504-pcmk-pengine_fixes_invalid_transition_caused_by_clones_with_more_than_10_instances.patch
-Patch88:        bz1064519-pcmk-remove_q_0_from_default_dlm_controld_arguments.patch
-Patch89:        bz1078078-pcmk-crmd_correctly_react_to_successful_unfencing_operations.patch
-Patch90:        bz1078078-pcmk-pe_indicate_the_type_of_fencing_in_the_fencing_operation_key.patch
-Patch91:        bz1078078-pcmk-pe_potential_memory_leak.patch
-Patch92:        bz1078078-pcmk-pe_fix_comments_and_formatting_for_pe_ordering_enum.patch
-Patch93:        bz1078078-pcmk-pe_ensure_actions_like_shutdown_and_fence_have_a_unique_key.patch
-Patch94:        bz1078078-pcmk-pe_include_stonith_operation_in_dot_graph_regression_test_results.patch
-Patch95:        bz1078078-pcmk-pe_include_stonith_operation_in_the_summary_results_and_handle_unfencing.patch
-Patch96:        bz1078078-pcmk-pe_store_non_resource_actions_in_a_hashtable_where_we_can_easily_and_cheaply_find_them_again.patch
-Patch97:        bz1078078-pcmk-pe_automatically_re_unfence_a_node_if_the_fencing_device_definition_changes.patch
-Patch98:        bz1078078-pcmk-pe_fencing_devices_default_to_only_requiring_quorum_in_order_to_start.patch
-Patch99:        bz1078078-pcmk-pe_delay_unfencing_until_after_we_know_the_state_of_all_resources_that_require_unfencing.patch
-Patch100:       bz1078078-pcmk-lrmd_provide_stderr_output_from_agents_if_available_otherwise_fall_back_to_stdout.patch
-Patch101:       bz1078078-pcmk-crmd_report_unsuccessful_unfencing_operations.patch
-Patch102:       bz1078078-pcmk-fencing_automatically_switch_from_list_to_status_to_static_list_if_those_actions_are_not_advertised_in_the_metadata.patch
-Patch103:       bz1078078-pcmk-filter_self_fencing_at_the_peers_to_allow_unfencing_to_work_correctly.patch
-Patch104:       bz1078078-pcmk-pe_ensure_unfencing_occurs_before_fencing_devices_are_re_probed.patch
-Patch105:       bz1078078-pcmk-logging_daemons_always_get_a_log_file_unless_explicitly_set_to_configured_none.patch
-Patch106:       bz1078078-pcmk-logging_simplify_processing_of_logging_directives.patch
-Patch107:       bz1078078-pcmk-lrmd_expose_logging_variables_expected_by_ocf_agents.patch
-Patch108:       bz1078078-pcmk-fencing_correctly_record_which_peer_performed_the_fencing_operation.patch
-Patch109:       bz1078078-pcmk-crmd_do_not_erase_the_status_section_for_unfenced_nodes.patch
-Patch110:       bz1078078-pcmk-crmd_device_isn_t_hooked_up_yet_don_t_bother_logging_it.patch
-Patch111:       bz1078078-pcmk-pe_ensure_unfencing_only_happens_once_even_if_the_transition_is_interrupted.patch
-Patch112:       bz1078078-pcmk-pe_do_not_unfence_nodes_that_are_offline_unclean_or_shutting_down.patch
-Patch113:        bz1078078-pcmk-warn_about_fencing_when_fencing_is_disabled.patch
-Patch114:        bz1078078-pcmk-crmd_do_not_overwrite_existing_node_state_when_fencing_completes.patch
-Patch115:        bz1078078-pcmk-unfencing_is_based_on_device_probes_there_is_no_need_to_unfence_when_normal_resources_are_found_active.patch
-Patch116:        bz1078078-pcmk-pe_repair_regression_tests.patch
-Patch117:        bz1078078-pcmk-crm_resource_wait_for_the_correct_number_of_replies_when_cleaning_up_resources.patch
-Patch118:        bz1078078-pcmk-crm_report_suppress_logging_errors_after_the_target_directory_has_been_compressed.patch
-Patch119:        bz1078078-pcmk-fence_using_all_required_devices.patch
-Patch120:        bz1078078-pcmk-execute_all_required_fencing_devices_regardless_of_what_topology_level_they_are_at.patch
-Patch121:        bz1078078-pcmk-default_to_off_when_agent_does_not_advertise_reboot_in_metadata.patch
-Patch122:        bz1115024-pcmk-handle_systemd_reporting_done_before_a_resource_is_actually_stopped.patch
-Patch123:        bz1139701-pcmk-unref_reply_to_prevent_systemd_action_timeouts.patch
+# eg. https://github.com/ClusterLabs/pacemaker/archive/a14efad51ca8f1e3742fd8520e051cd7a0864f04/pacemaker-a14efad51ca8f1e3742fd8520e051cd7a0864f04.tar.gz
+Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
+Patch1:        pacemaker-rollup-be1e835.patch
+Patch2:        pacemaker-rollup-031e46c.patch
+Patch3:        pacemaker-no-quorum-log.patch
+Patch4:        pacemaker-coverity-fixes.patch
+Patch5:        pacemaker-startup-without-sbd.patch
+Patch6:        pacemaker-async-systemd-reload.patch
+Patch7:        pacemaker-resource-restart.patch
+Patch8:        bz1162727-pcmk-membership-cleanup.patch
+Patch9:        bz1165423-pcmk-long-systemd-stop.patch
+Patch10:       bz1165423-pcmk-coverity.patch
+Patch11:       pacemaker-094c0ea-to-d9a51c6.patch
+Patch12:       bz1176210-require-all.patch
+Patch13:       pacemaker-f43678b-to-fe1ef5c-acl-fix.patch
+Patch14:       pacemaker-5147bbf46b81708a1ac544a4cfd204b50938c67c-crmd-memleak.patch
+Patch15:       pacemaker-6d482cf1c1226f75e59569b930cf916ccb0d350f-pcmk-remote-timer-fix.patch
+Patch16:       pacemaker-8ffcf86bcab8bf98d5477a68b73e5062eb0c0fad-pacemakerd-memleak.patch
+Patch17:       pacemaker-3414f1cd3ebcc2e6f787ea14d8e31510f36fbe4a-update-membership.patch
+Patch18:       bz1117341-remote-imply-stop-on-fence.patch
+Patch19:       pacemaker-7170ed-fix-acl-correctly-implement-the-reference-acl-direct.patch
+Patch20:       pacemaker-attrd-updater-other-nodes.patch
+Patch21:       pacemaker-unknown-long-options.patch
+Patch22:       pacemaker-resource-restart-segfault.patch
+Patch23:       bz1176210-handle-orphaned-remote-nodes.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
 Requires:      python >= 2.4
-Requires:      resource-agents
+Requires:      resource-agents sbd
 Requires:      %{name}-libs = %{version}-%{release}
 Requires:      %{name}-cluster-libs = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
@@ -199,7 +101,7 @@ Provides:      rgmanager >= 3.2.0
 %endif
 
 %if 0%{?rhel} > 0
-ExclusiveArch: i686 x86_64
+ExclusiveArch: i686 x86_64 s390x
 %endif
 
 # Required for core functionality
@@ -370,7 +272,7 @@ manager for Corosync, CMAN and/or Linux-HA.
 
 
 %prep
-%autosetup -n %{upstream_prefix}-%{upstream_version} -p1
+%autosetup -n %{name}-%{commit} -p1
 
 # Add '-S git' to have RPM generate a git repo out of the patches
 
@@ -406,7 +308,8 @@ sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 make %{_smp_mflags} V=1 docdir=%{pcmk_docdir} all
 
 %check
-./BasicSanity.sh -V pengine cli
+# Prevent false positives in rpmlint
+./BasicSanity.sh -V pengine cli 2>&1 | sed s/[fF]ail/faiil/g
 
 %install
 rm -rf %{buildroot}
@@ -498,6 +401,7 @@ exit 0
 
 %exclude %{_datadir}/pacemaker/tests
 
+%config(noreplace) %{_sysconfdir}/logrotate.d/pacemaker
 %config(noreplace) %{_sysconfdir}/sysconfig/pacemaker
 %{_sbindir}/pacemakerd
 
@@ -651,15 +555,86 @@ exit 0
 %doc AUTHORS
 
 %changelog
-* Mon Sep 22 2014 Andrew Beekhof <beekhof@redhat.com> - 1.1.10-32.el7_0.1
 
-- Fix: Bug rhbz#1139701 - Unref dbus reply to prevent systemd action timeouts
-    Resolves: rhbz#1145740
+* Thu Jan 15 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22
+- Fix segfault encountered with orphaned remote node connections
+
+  Resolves: rhbz#1176210
+
+* Thu Jan 15 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-21
+- Fix use-after-free in CLI tool when restarting a resource 
+
+* Tue Jan 13 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-20
+- Expose the -N/--node option for attrd_updater to allow attributes to
+  be set for other nodes
+
+* Sun Jan 11 2015 David Vossel <dvossel@redhat.com> - 1.1.12-19
+- Imply stop on actions within containers during host fencing
+- acl correctly implement the reference acl direct
+
+  Resolves: rhbz#1117341
+
+* Tue Jan 6 2015 David Vossel <dvossel@redhat.com> - 1.1.12-18
+- clone order constraint require-all option.
+- fix memory leaks in crmd and pacemakerd
+
+  Resolves: rhbz#1176210
+
+* Tue Dec 16 2014 David Vossel <dvossel@redhat.com> - 1.1.12-15
+- Include ipc and pacemaker remote related upstream fixes.
+
+* Wed Nov 26 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-13
+- Update patch level to upstream a433de6
+- Ensure we wait for long running systemd stop operations to complete
+  Resolves: rhbz#1165423
+
+* Tue Nov 18 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-11
+- Update patch level to upstream 7dd9022
+- Ensure all internal caches are updated when nodes are removed from the cluster
+  Resolves: rhbz#1162727
+ 
+* Wed Nov 05 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-10
+- Update patch level to upstream 98b6688
+- Support an intelligent resource restart operation
+- Exclusive discovery implies running the resource is only possible on the listed nodes
+
+* Wed Nov 05 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-9
+- Update patch level to upstream fb94901
+- Prevent blocking by performing systemd reloads asynchronously
+
+* Tue Oct 28 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-8
+- Repair the ability to start when sbd is not enabled
+
+* Mon Oct 27 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-7
+- Update patch level to upstream afa0f33
+  - Resolve coverity defects
+
+* Fri Oct 24 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-5
+- Update patch level to upstream 031e46c
+  - Prevent glib assert triggered by timers being removed from mainloop more than once 
+  - Allow rsc discovery to be disabled in certain situations
+  - Allow remote-nodes to be placed in maintenance mode
+  - Improved sbd integration
+
+* Thu Oct 16 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-4
+- Add install dependancy on sbd
+
+* Wed Oct 01 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-3
+- Update patch level to upstream be1e835
+    Resolves: rhbz#1147989
+
+* Fri Sep 19 2014 Fabio M. Di Nitto <fdinitto@redhat.com> - 1.1.12-2
+- Enable build on s390x
+    Resolves: rhbz#1140917
+
+* Mon Sep 08 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-1
+- Rebase to upstream a14efad51ca8f1e3742fd8520e051cd7a0864f04 (1.1.12+)
+    Resolves: rhbz#1059626
 
 * Fri Jul 04 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.10-32
 
 - Fix: lrmd: Handle systemd reporting 'done' before a resource is actually stopped
-    Resolves: rhbz#1115024
+    Resolves: rhbz#1111747
 
 * Thu Apr 17 2014 David Vossel <dvossel@redhat.com> - 1.1.10-31
 
@@ -849,7 +824,7 @@ exit 0
   + Fix: crmd: Prevent recurring monitors being cancelled due to notify operations
 
 * Fri Jul 26 2013 Andrew Beekhof <andrew@beekhof.net> Pacemaker-1.1.10-6
-- Update source tarball to revision: 368c726
+- Update source tarball to revision: 368c726 (Pacemaker-1.1.10-rc7)
 - Changesets: 18
 - Diff:       9 files changed, 245 insertions(+), 170 deletions(-)
 
