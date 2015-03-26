@@ -55,7 +55,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       1.1.12
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
@@ -85,6 +85,9 @@ Patch20:       pacemaker-attrd-updater-other-nodes.patch
 Patch21:       pacemaker-unknown-long-options.patch
 Patch22:       pacemaker-resource-restart-segfault.patch
 Patch23:       bz1176210-handle-orphaned-remote-nodes.patch
+Patch24:	pacemaker-31c6cc-enforce-colocation-fix-test.patch
+Patch25:	pacemaker-8805f9-fix-ensure-b-with-a.patch
+Patch26:	pacemaker-cb0f29d4.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -555,6 +558,11 @@ exit 0
 %doc AUTHORS
 
 %changelog
+
+* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.1
+- Ensure B with A, that B can not run if A can not run.
+
+  Resolves: rhbz#1204157
 
 * Thu Jan 15 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22
 - Fix segfault encountered with orphaned remote node connections
