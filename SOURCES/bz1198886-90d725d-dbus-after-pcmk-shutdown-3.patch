@@ -1,0 +1,31 @@
+From 90d725d8d8f535a55dde405877a028782b727cec Mon Sep 17 00:00:00 2001
+From: Andrew Beekhof <andrew@beekhof.net>
+Date: Mon, 23 Mar 2015 14:43:27 +1100
+Subject: [PATCH] Fix: systemd: Tell systemd not to take DBus down from
+ underneath us
+
+---
+ mcp/pacemaker.service.in | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/mcp/pacemaker.service.in b/mcp/pacemaker.service.in
+index 7871167..3562608 100644
+--- a/mcp/pacemaker.service.in
++++ b/mcp/pacemaker.service.in
+@@ -1,10 +1,13 @@
+ [Unit]
+ Description=Pacemaker High Availability Cluster Manager
+ 
++After=dbus.service
+ After=basic.target
++After=syslog.service
+ After=network.target
+ After=corosync.service
+ 
++Requires=dbus.service
+ Requires=basic.target
+ Requires=network.target
+ Requires=corosync.service
+-- 
+1.8.4.2
+

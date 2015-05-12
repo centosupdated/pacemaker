@@ -55,7 +55,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       1.1.12
-Release:       %{pcmk_release}%{?dist}.1
+Release:       %{pcmk_release}%{?dist}.2
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
@@ -88,6 +88,10 @@ Patch23:       bz1176210-handle-orphaned-remote-nodes.patch
 Patch24:	pacemaker-31c6cc-enforce-colocation-fix-test.patch
 Patch25:	pacemaker-8805f9-fix-ensure-b-with-a.patch
 Patch26:	pacemaker-cb0f29d4.patch
+Patch27:	bz1198886-2ab97ec-systemd-stop-1.patch
+Patch28:	bz1198886-0315c57-ask-dbus-not-to-kill-on-shutdown-2.patch
+Patch29:	bz1198886-90d725d-dbus-after-pcmk-shutdown-3.patch
+Patch30:	bz1198886-382efe0-hint-lrmd-sd-notify-not-required-4.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -414,6 +418,8 @@ exit 0
 %{_initrddir}/pacemaker
 %endif
 
+%exclude %{_datadir}/pacemaker/report.common
+%exclude %{_datadir}/pacemaker/report.collector
 %{_datadir}/pacemaker
 %{_datadir}/snmp/mibs/PCMK-MIB.txt
 %exclude %{_libexecdir}/pacemaker/lrmd_test
@@ -481,6 +487,8 @@ exit 0
 %{_sbindir}/crm_simulate
 %{_sbindir}/crm_report
 %{_sbindir}/crm_ticket
+%{_datadir}/pacemaker/report.common
+%{_datadir}/pacemaker/report.collector
 %doc %{_mandir}/man8/*
 %exclude %{_mandir}/man8/attrd_updater.*
 %exclude %{_mandir}/man8/crm_attribute.*
@@ -558,6 +566,11 @@ exit 0
 %doc AUTHORS
 
 %changelog
+
+* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.2
+- Convince systemd to shutdown dbus after pacemaker.
+
+  Resolves: rhbz#1198886
 
 * Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.1
 - Ensure B with A, that B can not run if A can not run.
