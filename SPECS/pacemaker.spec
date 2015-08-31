@@ -55,48 +55,20 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       1.1.12
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.4
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
 
 # eg. https://github.com/ClusterLabs/pacemaker/archive/a14efad51ca8f1e3742fd8520e051cd7a0864f04/pacemaker-a14efad51ca8f1e3742fd8520e051cd7a0864f04.tar.gz
 Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
-Patch1:        pacemaker-rollup-be1e835.patch
-Patch2:        pacemaker-rollup-031e46c.patch
-Patch3:        pacemaker-no-quorum-log.patch
-Patch4:        pacemaker-coverity-fixes.patch
-Patch5:        pacemaker-startup-without-sbd.patch
-Patch6:        pacemaker-async-systemd-reload.patch
-Patch7:        pacemaker-resource-restart.patch
-Patch8:        bz1162727-pcmk-membership-cleanup.patch
-Patch9:        bz1165423-pcmk-long-systemd-stop.patch
-Patch10:       bz1165423-pcmk-coverity.patch
-Patch11:       pacemaker-094c0ea-to-d9a51c6.patch
-Patch12:       bz1176210-require-all.patch
-Patch13:       pacemaker-f43678b-to-fe1ef5c-acl-fix.patch
-Patch14:       pacemaker-5147bbf46b81708a1ac544a4cfd204b50938c67c-crmd-memleak.patch
-Patch15:       pacemaker-6d482cf1c1226f75e59569b930cf916ccb0d350f-pcmk-remote-timer-fix.patch
-Patch16:       pacemaker-8ffcf86bcab8bf98d5477a68b73e5062eb0c0fad-pacemakerd-memleak.patch
-Patch17:       pacemaker-3414f1cd3ebcc2e6f787ea14d8e31510f36fbe4a-update-membership.patch
-Patch18:       bz1117341-remote-imply-stop-on-fence.patch
-Patch19:       pacemaker-7170ed-fix-acl-correctly-implement-the-reference-acl-direct.patch
-Patch20:       pacemaker-attrd-updater-other-nodes.patch
-Patch21:       pacemaker-unknown-long-options.patch
-Patch22:       pacemaker-resource-restart-segfault.patch
-Patch23:       bz1176210-handle-orphaned-remote-nodes.patch
-Patch24:	pacemaker-31c6cc-enforce-colocation-fix-test.patch
-Patch25:	pacemaker-8805f9-fix-ensure-b-with-a.patch
-Patch26:	pacemaker-cb0f29d4.patch
-Patch27:	bz1198886-2ab97ec-systemd-stop-1.patch
-Patch28:	bz1198886-0315c57-ask-dbus-not-to-kill-on-shutdown-2.patch
-Patch29:	bz1198886-90d725d-dbus-after-pcmk-shutdown-3.patch
-Patch30:	bz1198886-382efe0-hint-lrmd-sd-notify-not-required-4.patch
+Patch1:        pacemaker-rollup-7-1-63f8e9a.patch
+Patch2:        pacemaker-rollup-7-1-3d781d3.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
 Requires:      python >= 2.4
-Requires:      resource-agents sbd
+Requires:      resource-agents
 Requires:      %{name}-libs = %{version}-%{release}
 Requires:      %{name}-cluster-libs = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
@@ -414,6 +386,7 @@ exit 0
 
 %if %{defined _unitdir}
 %{_unitdir}/pacemaker.service
+%{_unitdir}/crm_mon.service
 %else
 %{_initrddir}/pacemaker
 %endif
@@ -461,6 +434,7 @@ exit 0
 %dir /usr/lib/ocf
 %dir /usr/lib/ocf/resource.d
 /usr/lib/ocf/resource.d/pacemaker
+/usr/lib/ocf/resource.d/.isolation/docker-wrapper
 
 %if 0%{?cs_version} < 2
 %{_libexecdir}/lcrso/pacemaker.lcrso
@@ -566,6 +540,16 @@ exit 0
 %doc AUTHORS
 
 %changelog
+
+* Tue Jul 21 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22.4
+- Correctly bypass fencing for resources that do not require it
+
+  Resolves: rhbz#1244101
+
+* Mon Jul 20 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22.3
+- Sync with upstream and 7.2
+
+  Resolves: rhbz#1244101
 
 * Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.2
 - Convince systemd to shutdown dbus after pacemaker.
