@@ -2,10 +2,12 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 22
-%global commit a14efad51ca8f1e3742fd8520e051cd7a0864f04
+%global specversion 10
+%global commit 44eb2ddf8d4f8fc05256aae2abc9fbf3ae4d1fbc
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global github_owner ClusterLabs
+
+%global nagios_hash 105ab8a
 
 # Turn off the auto compilation of python files not in the site-packages directory
 # Needed so that the -devel package is multilib compliant
@@ -29,7 +31,7 @@
 %bcond_with coverage
 
 # We generate docs using Publican, Asciidoc and Inkscape, but they're not available everywhere
-%bcond_without doc
+%bcond_with doc
 
 # Use a different versioning scheme
 %bcond_with pre_release
@@ -54,16 +56,53 @@
 
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
-Version:       1.1.12
-Release:       %{pcmk_release}%{?dist}.4
+Version:       1.1.13
+Release:       %{pcmk_release}%{?dist}
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
 
-# eg. https://github.com/ClusterLabs/pacemaker/archive/a14efad51ca8f1e3742fd8520e051cd7a0864f04/pacemaker-a14efad51ca8f1e3742fd8520e051cd7a0864f04.tar.gz
+# eg. https://github.com/ClusterLabs/pacemaker/archive/8ae45302394b039fb098e150f156df29fc0cb576/pacemaker-8ae45302394b039fb098e150f156df29fc0cb576.tar.gz
 Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
-Patch1:        pacemaker-rollup-7-1-63f8e9a.patch
+Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
+Patch1:        pacemaker-63f8e9a-rollup.patch
 Patch2:        pacemaker-rollup-7-1-3d781d3.patch
+Patch3:        pacemaker-rollup-3a7715d.patch
+Patch4: 0004-Fix-crm_resource-Correctly-check-if-a-resource-is-un.patch
+Patch5: 0005-Fix-PE-Bug-cl-5247-Imply-resources-running-on-a-cont.patch
+Patch6: 0006-Fix-Date-Correctly-set-time-from-seconds-since-epoch.patch
+Patch7: 0007-Test-PE-Bug-cl-5247-Imply-resources-running-on-a-con.patch
+Patch8: 0008-Fix-tools-memory-leak-in-crm_resource.patch
+Patch9: 0009-Fix-pengine-The-failed-action-of-the-resource-that-o.patch
+Patch10: 0010-Log-services-Reduce-severity-of-noisy-log-messages.patch
+Patch11: 0011-Fix-xml-Mark-xml-nodes-as-dirty-if-any-children-move.patch
+Patch12: 0012-Feature-crmd-Implement-reliable-event-notifications.patch
+Patch13: 0013-Fix-cman-Suppress-implied-node-names.patch
+Patch14: 0014-Fix-crmd-Choose-more-appropriate-names-for-notificat.patch
+Patch15: 0015-Fix-crmd-Correctly-enable-disable-notifications.patch
+Patch16: 0016-Fix-crmd-Report-the-completion-status-and-output-of-.patch
+Patch17: 0017-Fix-cman-Print-the-nodeid-of-nodes-with-fake-names.patch
+Patch18: 0018-Refactor-Tools-Isolate-the-paths-which-truely-requir.patch
+Patch19: 0019-Fix-corosync-Display-node-state-and-quorum-data-if-a.patch
+Patch20: 0020-Fix-pacemakerd-Do-not-forget-about-nodes-that-leave-.patch
+Patch21: 0021-Fix-pacemakerd-Track-node-state-in-pacemakerd.patch
+Patch22: 0022-Fix-PE-Resolve-memory-leak.patch
+Patch23: 0023-Fix-cman-Purge-all-node-caches-for-crm_node-R.patch
+Patch24: 0024-Refactor-membership-Safely-autoreap-nodes-without-co.patch
+Patch25: 0025-Fix-crmd-Prevent-segfault-by-correctly-detecting-whe.patch
+Patch26: 0026-Fix-crmd-don-t-add-node-ID-to-proxied-remote-node-re.patch
+Patch27: 0027-Fix-pacemaker_remote-memory-leak-in-ipc_proxy_dispat.patch
+Patch28: 0028-Log-The-package-version-is-more-informative.patch
+Patch29: 0029-Fix-crm_resource-Allow-the-resource-configuration-to.patch
+Patch30: 0030-Log-lrmd-Improved-logging-when-no-pacemaker-remote-a.patch
+Patch31: 0031-Fix-liblrmd-don-t-print-error-if-remote-key-environm.patch
+Patch32: 0032-Fix-Tools-Repair-the-logging-of-interesting-command-.patch
+Patch33: 0033-Feature-Tools-Do-not-send-command-lines-to-syslog.patch
+Patch34: 0034-Log-cibadmin-Default-once-again-to-LOG_CRIT.patch
+Patch35: 0035-Fix-crm_resource-Correctly-update-existing-meta-attr.patch
+Patch36: 0036-Log-crm_resource-restart-Improved-user-feedback-on-f.patch
+Patch37: 0037-Fix-crm_resource-Correctly-delete-existing-meta-attr.patch
+Patch38: 0038-Fix-crm_resource-Correctly-observe-force-when-deleti.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -74,6 +113,7 @@ Requires:      %{name}-cluster-libs = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
 Obsoletes:     rgmanager < 3.2.0
 Provides:      rgmanager >= 3.2.0
+Provides:      pcmk-cluster-manager
 
 %if %{defined systemd_requires}
 %systemd_requires
@@ -92,8 +132,8 @@ BuildRequires: pkgconfig python-devel gcc-c++ bzip2-devel pam-devel
 BuildRequires: resource-agents
 
 # We need reasonably recent versions of libqb
-BuildRequires: libqb-devel > 0.11.0
-Requires:      libqb > 0.11.0
+BuildRequires: libqb-devel > 0.17.0
+Requires:      libqb > 0.17.0
 
 # Enables optional functionality
 BuildRequires: ncurses-devel openssl-devel libselinux-devel docbook-style-xsl
@@ -196,8 +236,9 @@ License:      GPLv2+ and LGPLv2+
 Summary:      Pacemaker remote daemon for non-cluster nodes
 Group:        System Environment/Daemons
 Requires:     %{name}-libs = %{version}-%{release}
-Requires:      %{name}-cli = %{version}-%{release}
-Requires:      resource-agents
+Requires:     %{name}-cli = %{version}-%{release}
+Requires:     resource-agents
+Provides:     pcmk-cluster-manager
 %if %{defined systemd_requires}
 %systemd_requires
 %endif
@@ -249,11 +290,33 @@ Documentation for Pacemaker.
 Pacemaker is an advanced, scalable High-Availability cluster resource
 manager for Corosync, CMAN and/or Linux-HA.
 
+%package      nagios-plugins-metadata
+License:      GPLv2+ and LGPLv2+
+Summary:      Pacemaker Nagios Metadata
+Group:        System Environment/Daemons
+# NOTE below are the plugins this metadata uses.
+# These plugin packages are currently not requirements
+# for the nagios metadata because rhel does not ship these
+# plugins. This metadata is providing 3rd party support
+# for nagios. Users may install the plugins via 3rd party
+# rpm packages, or source. If rhel ships the nagios plugins
+# in the future, we should consider enabling the following
+# required fields.
+#Requires:     nagios-plugins-http
+#Requires:     nagios-plugins-ldap
+#Requires:     nagios-plugins-mysql
+#Requires:     nagios-plugins-pgsql
+#Requires:     nagios-plugins-tcp
+Requires:     pcmk-cluster-manager
+
+%description  nagios-plugins-metadata
+The metadata files required for Pacemaker to execute the nagios plugin
+monitor resources.
 
 %prep
-%autosetup -n %{name}-%{commit} -p1
-
-# Add '-S git' to have RPM generate a git repo out of the patches
+%setup -q -a 0 -n %{name}-%{commit}
+%setup -q -a 1 -n %{name}-%{commit}
+%autopatch -p1
 
 # Force the local time
 #
@@ -276,7 +339,10 @@ docdir=%{pcmk_docdir} %{configure}                 \
         %{!?with_cman:       --without-cman}       \
         --with-initdir=%{_initrddir}               \
         --localstatedir=%{_var}                    \
-        --with-version=%{version}-%{release}
+        --with-version=%{version}-%{release}       \
+        --with-nagios                              \
+        --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/   \
+        --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/   \
 
 %if 0%{?suse_version} >= 1200
 # Fedora handles rpath removal automagically
@@ -297,6 +363,18 @@ make DESTDIR=%{buildroot} docdir=%{pcmk_docdir} V=1 install
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 mkdir -p ${RPM_BUILD_ROOT}%{_var}/lib/pacemaker/cores
 install -m 644 mcp/pacemaker.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/pacemaker
+
+mkdir -p %{buildroot}%{_datadir}/pacemaker/nagios/plugins-metadata
+for file in $(find nagios-agents-metadata-%{nagios_hash}/metadata -type f); do
+	# fping isn't shipped in rhel
+	if [ "$file" = "check_fping.xml" ]; then
+		continue
+	# udp plugin is not being shipped in rhel
+	elif [ "$file" = "check_udp.xml" ]; then
+		continue
+	fi
+	install -m 644 $file %{buildroot}%{_datadir}/pacemaker/nagios/plugins-metadata
+done
 
 %if %{with upstart_job}
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/init
@@ -386,15 +464,16 @@ exit 0
 
 %if %{defined _unitdir}
 %{_unitdir}/pacemaker.service
-%{_unitdir}/crm_mon.service
 %else
 %{_initrddir}/pacemaker
 %endif
 
 %exclude %{_datadir}/pacemaker/report.common
 %exclude %{_datadir}/pacemaker/report.collector
+%exclude %{_datadir}/pacemaker/nagios/plugins-metadata/*
 %{_datadir}/pacemaker
 %{_datadir}/snmp/mibs/PCMK-MIB.txt
+
 %exclude %{_libexecdir}/pacemaker/lrmd_test
 %exclude %{_sbindir}/pacemaker_remoted
 %{_libexecdir}/pacemaker/*
@@ -430,11 +509,10 @@ exit 0
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/cores
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/pengine
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/blackbox
-%ghost %dir %attr (750, %{uname}, %{gname}) %{_var}/run/crm
 %dir /usr/lib/ocf
 %dir /usr/lib/ocf/resource.d
+/usr/lib/ocf/resource.d/.isolation
 /usr/lib/ocf/resource.d/pacemaker
-/usr/lib/ocf/resource.d/.isolation/docker-wrapper
 
 %if 0%{?cs_version} < 2
 %{_libexecdir}/lcrso/pacemaker.lcrso
@@ -463,16 +541,20 @@ exit 0
 %{_sbindir}/crm_ticket
 %{_datadir}/pacemaker/report.common
 %{_datadir}/pacemaker/report.collector
+
 %doc %{_mandir}/man8/*
 %exclude %{_mandir}/man8/attrd_updater.*
 %exclude %{_mandir}/man8/crm_attribute.*
 %exclude %{_mandir}/man8/crm_node.*
 %exclude %{_mandir}/man8/crm_master.*
 %exclude %{_mandir}/man8/fence_pcmk.*
-%exclude %{_mandir}/man8/fence_legacy.*
 %exclude %{_mandir}/man8/pacemakerd.*
 %exclude %{_mandir}/man8/pacemaker_remoted.*
 %exclude %{_mandir}/man8/stonith_admin.*
+
+%if %{defined _unitdir}
+%{_unitdir}/crm_mon.service
+%endif
 
 %doc COPYING
 %doc AUTHORS
@@ -533,33 +615,67 @@ exit 0
 %{_includedir}/pacemaker
 %{_libdir}/*.so
 %if %{with coverage}
-%{_var}/lib/pacemaker
+%{_var}/lib/pacemaker/gcov
 %endif
 %{_libdir}/pkgconfig/*.pc
 %doc COPYING.LIB
 %doc AUTHORS
 
+%files nagios-plugins-metadata
+%defattr(-,root,root)
+%dir %{_datadir}/pacemaker/nagios/plugins-metadata
+%attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
+
 %changelog
+* Thu Oct 08 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-10
+- More improvements when updating and deleting meta attributes
+- Resolves: rhbz#1267265
 
-* Tue Jul 21 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22.4
-- Correctly bypass fencing for resources that do not require it
+* Mon Oct 05 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-9
+- Fix regression when updating child meta attributes
+- Resolves: rhbz#1267265
 
-  Resolves: rhbz#1244101
+* Wed Sep 16 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-8
+- Fix regression when setting attributes for remote nodes 
+- Resolves: rhbz#1206647
 
-* Mon Jul 20 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22.3
-- Sync with upstream and 7.2
+* Thu Sep 10 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-7
+- Additional upstream patches
+- Resolves: rhbz#1234680
 
-  Resolves: rhbz#1244101
+* Wed Jul 22 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-6
+- Correctly apply and build patches
+- Resolves: rhbz#1234680
 
-* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.2
+* Wed Jul 22 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-5
+- Sync with upstream 63f8e9a
+- Resolves: rhbz#1234680
+
+* Mon Jul 20 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-4
+- Sync with upstream 63f8e9a
+- Resolves: rhbz#1234680
+
+* Fri Jun 26 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-3
+- New upstream tarball 44eb2ddf8d4f8fc05256aae2abc9fbf3ae4d1fbc
+- Resolves: rhbz#1234680
+
+* Thu Jun 11 2015 David Vossel <dvossel@redhat.com> - 1.1.13-2
+- Adds nagios metadata.
+
+  Resolves: rhbz#1203053
+
+* Tue May 12 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-0.1
+- New upstream tarball 8ae45302394b039fb098e150f156df29fc0cb576
+
+* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-25
 - Convince systemd to shutdown dbus after pacemaker.
 
   Resolves: rhbz#1198886
 
-* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-22.1
+* Wed Mar 18 2015 David Vossel <dvossel@redhat.com> - 1.1.12-23
 - Ensure B with A, that B can not run if A can not run.
 
-  Resolves: rhbz#1204157
+  Resolves: rhbz#1194475
 
 * Thu Jan 15 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-22
 - Fix segfault encountered with orphaned remote node connections
