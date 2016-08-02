@@ -57,7 +57,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       1.1.13
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.4
 License:       GPLv2+ and LGPLv2+
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
@@ -120,10 +120,14 @@ Patch106: 0106-Feature-pacemaker_remote-support-graceful-stops.patch
 Patch107: 0107-Feature-PE-Honor-the-shutdown-transient-attributes-f.patch
 Patch108: 0108-Feature-crmd-Set-the-shutdown-transient-attribute-in.patch
 Patch109: 0109-Fix-attrd-Hook-up-the-client-name-so-we-can-track-re.patch
-Patch110: 0110-Fix-attrd-Correctly-implement-mass-removal-of-a-node.patch
 Patch111: 0111-Log-crmd-Graceful-proxy-shutdown-is-now-tested.patch
 Patch112: 0112-Fix-crmd-set-remote-flag.patch
 Patch113: 0113-Fix-attrd-correct-peer-cache.patch
+Patch114: 0114-clear-remote-node-transient.patch
+
+# later patches
+Patch115: 0115-crm_resource-restart-fixes.patch
+Patch116: 0116-unrunnable-clones.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -648,6 +652,16 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Fri Jun 17 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.4
+- Fix multiple issues with crm_resource --restart
+- Properly handle descendents of unrunnable clones
+- Resolves: rhbz#1347806
+- Resolves: rhbz#1349493
+
+* Fri Jun 10 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.3
+- Properly clear remote node transient attributes on disconnect
+- Resolves: rhbz#1344223
+
 * Tue Jan 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.2
 - Properly cache remote nodes when adding node attributes
 - Resolves: rhbz#1299348
