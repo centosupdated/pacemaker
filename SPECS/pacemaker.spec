@@ -83,7 +83,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.2
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -96,6 +96,8 @@ Group:         System Environment/Daemons
 # eg. https://github.com/ClusterLabs/pacemaker/archive/8ae45302394b039fb098e150f156df29fc0cb576/pacemaker-8ae4530.tar.gz
 Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
+
+# upstream commits
 Patch1:        001-makefile-cleanup.patch
 Patch2:        002-build-cleanup.patch
 Patch3:        003-harden-toolchain.patch
@@ -110,6 +112,10 @@ Patch11:       011-resend-shutdown.patch
 Patch12:       012-invalid-config-loop.patch
 Patch13:       013-clear-remote-history.patch
 Patch14:       014-crm_report.patch
+
+# patches that aren't from upstream
+Patch100:      CVE-2016-7035.patch
+Patch101:      lrmd-protocol-version.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -729,6 +735,14 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Wed Oct 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.2
+- Preserve rolling upgrades involving Pacemaker Remote nodes
+- Resolves: rhbz#1389023
+
+* Fri Oct 21 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.1
+- Fix CVE-2016-7035
+- Resolves: rhbz#1374776
+
 * Thu Sep 22 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11
 - Sanitize readable CIB output collected by crm_report
 - Document crm_report --sos-mode option
