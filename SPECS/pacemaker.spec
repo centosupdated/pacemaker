@@ -2,9 +2,18 @@
 %global uname hacluster
 %global pcmk_docdir %{_docdir}/%{name}
 
-%global specversion 10
-%global commit 44eb2ddf8d4f8fc05256aae2abc9fbf3ae4d1fbc
-%global shortcommit %(c=%{commit}; echo ${c:0:7})
+%global specversion 11
+%global pcmkversion 1.1.15
+# set following to the actual commit or, for final release, concatenate
+# "pcmkversion" macro to "Pacemaker-" (will yield a tag per the convention)
+%global commit e174ec84857e087210b9dacee3318f8203176129
+%global lparen (
+%global rparen )
+%global shortcommit %(c=%{commit}; case ${c} in
+                      Pacemaker-*%{rparen} echo ${c:10};;
+                      *%{rparen} echo ${c:0:7};; esac)
+%global pre_release %(s=%{shortcommit}; [ ${s: -4:3} != -rc ]; echo $?)
+%global post_release %([ %{commit} = Pacemaker-%{shortcommit} ]; echo $?)
 %global github_owner ClusterLabs
 
 %global nagios_hash 105ab8a
@@ -15,7 +24,20 @@
 
 %global rawhide  %(test ! -e /etc/yum.repos.d/fedora-rawhide.repo; echo $?)
 %global cs_version %(pkg-config corosync --modversion  | awk -F . '{print $1}')
-%global py_site %(python -c "from distutils.sysconfig import get_python_lib; print(get_python_lib(1))")
+%global py_site    %{?python_sitearch}%{!?python_sitearch:%(python -c "from distutils.sysconfig import get_python_lib; print(get_python_lib(1))")}
+%global cman_native 0%{?el6} || (0%{?fedora} > 0 && 0%{?fedora} < 17)
+
+# It's desired to apply "license" macro uniformly in "files" sections below,
+# but RPM versions not aware of this new classification normally (re)define it
+# to the value of "License:", so following is to ensure the macro definition
+# is per expectation only after that tag; solution courtesy of Jason Tibbitts:
+# https://pkgs.fedoraproject.org/cgit/rpms/epel-rpm-macros.git/tree/macros.zzz-epel?h=el6&id=e1adcb77b0c05a6c29bc0eb0c4e82113180a0a99#n12
+%if !%{defined _licensedir}
+%define description %{lua:
+    rpm.define("license %doc")
+    print("%description")
+}
+%endif
 
 # Conditionals
 # Invoke "rpmbuild --without <feature>" or "rpmbuild --with <feature>"
@@ -36,11 +58,11 @@
 # Use a different versioning scheme
 %bcond_with pre_release
 
-# Ship an Upstart job file
-%bcond_with upstart_job
-
-# Turn off cman support on platforms that normally ship with it
+# Provide rpm build option to enable CMAN support (off by default in RHEL 7)
 %bcond_with cman
+
+# Turn off hardening of libraries and daemon executables
+%bcond_without hardening
 
 %if %{with profiling}
 # This disables -debuginfo package creation and also the stripping binaries/libraries
@@ -48,90 +70,50 @@
 %global debug_package %{nil}
 %endif
 
-%if %{with pre_release}
+%if %{with pre_release} || 0%{pre_release}
+%if 0%{pre_release}
+%global pcmk_release 0.%{specversion}.%(s=%{shortcommit}; echo ${s: -3})
+%else
 %global pcmk_release 0.%{specversion}.%{shortcommit}.git
+%endif
 %else
 %global pcmk_release %{specversion}
 %endif
 
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
-Version:       1.1.13
-Release:       %{pcmk_release}%{?dist}.4
+Version:       %{pcmkversion}
+Release:       %{pcmk_release}%{?dist}
+%if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
+%else
+# initscript is Revised BSD
+License:       GPLv2+ and LGPLv2+ and BSD
+%endif
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
 
-# eg. https://github.com/ClusterLabs/pacemaker/archive/8ae45302394b039fb098e150f156df29fc0cb576/pacemaker-8ae45302394b039fb098e150f156df29fc0cb576.tar.gz
-Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{commit}.tar.gz
+# eg. https://github.com/ClusterLabs/pacemaker/archive/8ae45302394b039fb098e150f156df29fc0cb576/pacemaker-8ae4530.tar.gz
+Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
-Patch1:        pacemaker-63f8e9a-rollup.patch
-Patch2:        pacemaker-rollup-7-1-3d781d3.patch
-Patch3:        pacemaker-rollup-3a7715d.patch
-Patch4: 0004-Fix-crm_resource-Correctly-check-if-a-resource-is-un.patch
-Patch5: 0005-Fix-PE-Bug-cl-5247-Imply-resources-running-on-a-cont.patch
-Patch6: 0006-Fix-Date-Correctly-set-time-from-seconds-since-epoch.patch
-Patch7: 0007-Test-PE-Bug-cl-5247-Imply-resources-running-on-a-con.patch
-Patch8: 0008-Fix-tools-memory-leak-in-crm_resource.patch
-Patch9: 0009-Fix-pengine-The-failed-action-of-the-resource-that-o.patch
-Patch10: 0010-Log-services-Reduce-severity-of-noisy-log-messages.patch
-Patch11: 0011-Fix-xml-Mark-xml-nodes-as-dirty-if-any-children-move.patch
-Patch12: 0012-Feature-crmd-Implement-reliable-event-notifications.patch
-Patch13: 0013-Fix-cman-Suppress-implied-node-names.patch
-Patch14: 0014-Fix-crmd-Choose-more-appropriate-names-for-notificat.patch
-Patch15: 0015-Fix-crmd-Correctly-enable-disable-notifications.patch
-Patch16: 0016-Fix-crmd-Report-the-completion-status-and-output-of-.patch
-Patch17: 0017-Fix-cman-Print-the-nodeid-of-nodes-with-fake-names.patch
-Patch18: 0018-Refactor-Tools-Isolate-the-paths-which-truely-requir.patch
-Patch19: 0019-Fix-corosync-Display-node-state-and-quorum-data-if-a.patch
-Patch20: 0020-Fix-pacemakerd-Do-not-forget-about-nodes-that-leave-.patch
-Patch21: 0021-Fix-pacemakerd-Track-node-state-in-pacemakerd.patch
-Patch22: 0022-Fix-PE-Resolve-memory-leak.patch
-Patch23: 0023-Fix-cman-Purge-all-node-caches-for-crm_node-R.patch
-Patch24: 0024-Refactor-membership-Safely-autoreap-nodes-without-co.patch
-Patch25: 0025-Fix-crmd-Prevent-segfault-by-correctly-detecting-whe.patch
-Patch26: 0026-Fix-crmd-don-t-add-node-ID-to-proxied-remote-node-re.patch
-Patch27: 0027-Fix-pacemaker_remote-memory-leak-in-ipc_proxy_dispat.patch
-Patch28: 0028-Log-The-package-version-is-more-informative.patch
-Patch29: 0029-Fix-crm_resource-Allow-the-resource-configuration-to.patch
-Patch30: 0030-Log-lrmd-Improved-logging-when-no-pacemaker-remote-a.patch
-Patch31: 0031-Fix-liblrmd-don-t-print-error-if-remote-key-environm.patch
-Patch32: 0032-Fix-Tools-Repair-the-logging-of-interesting-command-.patch
-Patch33: 0033-Feature-Tools-Do-not-send-command-lines-to-syslog.patch
-Patch34: 0034-Log-cibadmin-Default-once-again-to-LOG_CRIT.patch
-Patch35: 0035-Fix-crm_resource-Correctly-update-existing-meta-attr.patch
-Patch36: 0036-Log-crm_resource-restart-Improved-user-feedback-on-f.patch
-Patch37: 0037-Fix-crm_resource-Correctly-delete-existing-meta-attr.patch
-Patch38: 0038-Fix-crm_resource-Correctly-observe-force-when-deleti.patch
-Patch39: 0039-prevent-segfault-when-logging.patch
-Patch40: 0040-update-top-format-in-HealthCPU.patch
-Patch41: 0041-delete-fence-attributes-correctly.patch
-Patch42: 0042-handle-systemd-shutdown.patch
-Patch43: 0043-cts-fix-for-command-lines.patch
-
-# graceful pacemaker_remote stops
-Patch100: 0100-Refactor-lrmd-handle-shutdown-a-little-more-cleanly.patch
-Patch101: 0101-Refactor-lrmd-make-proxied-IPC-providers-clients-opa.patch
-Patch102: 0102-Refactor-crmd-lrmd-liblrmd-use-defined-constants-for.patch
-Patch103: 0103-Test-cts-simulate-pacemaker_remote-failure-with-kill.patch
-Patch104: 0104-Feature-lrmd-liblrmd-add-lrmd-IPC-operations-for-req.patch
-Patch105: 0105-Feature-crmd-support-graceful-pacemaker_remote-stops.patch
-Patch106: 0106-Feature-pacemaker_remote-support-graceful-stops.patch
-Patch107: 0107-Feature-PE-Honor-the-shutdown-transient-attributes-f.patch
-Patch108: 0108-Feature-crmd-Set-the-shutdown-transient-attribute-in.patch
-Patch109: 0109-Fix-attrd-Hook-up-the-client-name-so-we-can-track-re.patch
-Patch111: 0111-Log-crmd-Graceful-proxy-shutdown-is-now-tested.patch
-Patch112: 0112-Fix-crmd-set-remote-flag.patch
-Patch113: 0113-Fix-attrd-correct-peer-cache.patch
-Patch114: 0114-clear-remote-node-transient.patch
-
-# later patches
-Patch115: 0115-crm_resource-restart-fixes.patch
-Patch116: 0116-unrunnable-clones.patch
+Patch1:        001-makefile-cleanup.patch
+Patch2:        002-build-cleanup.patch
+Patch3:        003-harden-toolchain.patch
+Patch4:        004-bz1290592.patch
+Patch5:        005-avoid-null-dereference.patch
+Patch6:        006-alert-snmp-quoting.patch
+Patch7:        007-cib-callback-unregistration.patch
+Patch8:        008-crm_mon-headings.patch
+Patch9:        009-crm_mon-schema.patch
+Patch10:       010-memory-checks.patch
+Patch11:       011-resend-shutdown.patch
+Patch12:       012-invalid-config-loop.patch
+Patch13:       013-clear-remote-history.patch
+Patch14:       014-crm_report.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
-Requires:      python >= 2.4
+Requires:      python >= 2.6
 Requires:      resource-agents
 Requires:      %{name}-libs = %{version}-%{release}
 Requires:      %{name}-cluster-libs = %{version}-%{release}
@@ -148,10 +130,10 @@ Provides:      pcmk-cluster-manager
 ExclusiveArch: i686 x86_64 s390x
 %endif
 
-# Required for core functionality
-BuildRequires: automake autoconf libtool pkgconfig python libtool-ltdl-devel
-BuildRequires: glib2-devel libxml2-devel libxslt-devel libuuid-devel
-BuildRequires: pkgconfig python-devel gcc-c++ bzip2-devel pam-devel
+# Required for core functionality (python-devel depends on python)
+BuildRequires: automake autoconf libtool pkgconfig libtool-ltdl-devel
+BuildRequires: pkgconfig(glib-2.0) libxml2-devel libxslt-devel libuuid-devel
+BuildRequires: python-devel bzip2-devel pam-devel
 
 # Required for agent_config.h which specifies the correct scratch directory
 BuildRequires: resource-agents
@@ -160,28 +142,22 @@ BuildRequires: resource-agents
 BuildRequires: libqb-devel > 0.17.0
 Requires:      libqb > 0.17.0
 
+# RH patches are created by git, so we need git to apply them
+BuildRequires: git
+
 # Enables optional functionality
 BuildRequires: ncurses-devel openssl-devel libselinux-devel docbook-style-xsl
-BuildRequires: bison byacc flex help2man gnutls-devel dbus-devel
+BuildRequires: bison byacc flex help2man gnutls-devel pkgconfig(dbus-1)
 
 %if %{defined _unitdir}
 BuildRequires: systemd-devel
 %endif
 
-%if %{with cman}
-
-%if 0%{?fedora} > 0
-%if 0%{?fedora} < 17
+%if %{with cman} && %{cman_native}
 BuildRequires: clusterlib-devel
-%endif
-%endif
-
-%if 0%{?rhel} > 0
-%if 0%{?rhel} < 7
-BuildRequires: clusterlib-devel
-%endif
-%endif
-
+# pacemaker initscript: cman initscript, fence_tool (+ some soft-dependencies)
+# "post" scriptlet: ccs_update_schema
+Requires:      cman
 %endif
 
 Requires:      corosync
@@ -214,14 +190,14 @@ when related resources fail and can be configured to periodically check
 resource health.
 
 Available rpmbuild rebuild options:
-  --with(out) : cman stonithd doc coverage profiling pre_release upstart_job
+  --with(out) : cman stonithd doc coverage profiling pre_release hardening
 
 %package cli
-License:      GPLv2+ and LGPLv2+
-Summary:      Command line tools for controlling Pacemaker clusters
-Group:        System Environment/Daemons
-Requires:     %{name}-libs = %{version}-%{release}
-Requires:     perl-TimeDate
+License:       GPLv2+ and LGPLv2+
+Summary:       Command line tools for controlling Pacemaker clusters
+Group:         System Environment/Daemons
+Requires:      %{name}-libs = %{version}-%{release}
+Requires:      perl-TimeDate
 
 %description cli
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -232,9 +208,9 @@ to query and control the cluster from machines that may, or may not,
 be part of the cluster.
 
 %package -n %{name}-libs
-License:      GPLv2+ and LGPLv2+
-Summary:      Core Pacemaker libraries
-Group:        System Environment/Daemons
+License:       GPLv2+ and LGPLv2+
+Summary:       Core Pacemaker libraries
+Group:         System Environment/Daemons
 
 %description -n %{name}-libs
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -244,10 +220,10 @@ The %{name}-libs package contains shared libraries needed for cluster
 nodes and those just running the CLI tools.
 
 %package -n %{name}-cluster-libs
-License:      GPLv2+ and LGPLv2+
-Summary:      Cluster Libraries used by Pacemaker
-Group:        System Environment/Daemons
-Requires:     %{name}-libs = %{version}-%{release}
+License:       GPLv2+ and LGPLv2+
+Summary:       Cluster Libraries used by Pacemaker
+Group:         System Environment/Daemons
+Requires:      %{name}-libs = %{version}-%{release}
 
 %description -n %{name}-cluster-libs
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -257,13 +233,18 @@ The %{name}-cluster-libs package contains cluster-aware shared
 libraries needed for nodes that will form part of the cluster nodes.
 
 %package remote
-License:      GPLv2+ and LGPLv2+
-Summary:      Pacemaker remote daemon for non-cluster nodes
-Group:        System Environment/Daemons
-Requires:     %{name}-libs = %{version}-%{release}
-Requires:     %{name}-cli = %{version}-%{release}
-Requires:     resource-agents
-Provides:     pcmk-cluster-manager
+%if %{defined _unitdir}
+License:       GPLv2+ and LGPLv2+
+%else
+# initscript is Revised BSD
+License:       GPLv2+ and LGPLv2+ and BSD
+%endif
+Summary:       Pacemaker remote daemon for non-cluster nodes
+Group:         System Environment/Daemons
+Requires:      %{name}-libs = %{version}-%{release}
+Requires:      %{name}-cli = %{version}-%{release}
+Requires:      resource-agents
+Provides:      pcmk-cluster-manager
 %if %{defined systemd_requires}
 %systemd_requires
 %endif
@@ -277,15 +258,15 @@ which is capable of extending pacemaker functionality to remote
 nodes not running the full corosync/cluster stack.
 
 %package -n %{name}-libs-devel
-License:      GPLv2+ and LGPLv2+
-Summary:      Pacemaker development package
-Group:        Development/Libraries
-Requires:     %{name}-cts = %{version}-%{release}
-Requires:     %{name}-libs = %{version}-%{release}
-Requires:     %{name}-cluster-libs = %{version}-%{release}
-Requires:     libtool-ltdl-devel libqb-devel libuuid-devel
-Requires:     libxml2-devel libxslt-devel bzip2-devel glib2-devel
-Requires:     corosynclib-devel
+License:       GPLv2+ and LGPLv2+
+Summary:       Pacemaker development package
+Group:         Development/Libraries
+Requires:      %{name}-cts = %{version}-%{release}
+Requires:      %{name}-libs = %{version}-%{release}
+Requires:      %{name}-cluster-libs = %{version}-%{release}
+Requires:      libtool-ltdl-devel libqb-devel libuuid-devel
+Requires:      libxml2-devel libxslt-devel bzip2-devel glib2-devel
+Requires:      corosynclib-devel
 
 %description -n %{name}-libs-devel
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -294,31 +275,44 @@ manager for Corosync, CMAN and/or Linux-HA.
 The %{name}-libs-devel package contains headers and shared libraries
 for developing tools for Pacemaker.
 
-%package      cts
-License:      GPLv2+ and LGPLv2+
-Summary:      Test framework for cluster-related technologies like Pacemaker
-Group:        System Environment/Daemons
-Requires:     python
-Requires:     %{name}-libs = %{version}-%{release}
+%package       cts
+License:       GPLv2+ and LGPLv2+
+Summary:       Test framework for cluster-related technologies like Pacemaker
+Group:         System Environment/Daemons
+Requires:      python
+Requires:      %{name}-libs = %{version}-%{release}
 
-%description  cts
+# systemd python bindings are separate package in some distros
+%if %{defined systemd_requires}
+
+%if 0%{?fedora} > 20
+Requires:      systemd-python
+%endif
+
+%if 0%{?rhel} > 6
+Requires:      systemd-python
+%endif
+
+%endif
+
+%description   cts
 Test framework for cluster-related technologies like Pacemaker
 
-%package      doc
-License:      GPLv2+ and LGPLv2+
-Summary:      Documentation for Pacemaker
-Group:        Documentation
+%package       doc
+License:       GPLv2+ and LGPLv2+
+Summary:       Documentation for Pacemaker
+Group:         Documentation
 
-%description  doc
+%description   doc
 Documentation for Pacemaker.
 
 Pacemaker is an advanced, scalable High-Availability cluster resource
 manager for Corosync, CMAN and/or Linux-HA.
 
-%package      nagios-plugins-metadata
-License:      GPLv2+ and LGPLv2+
-Summary:      Pacemaker Nagios Metadata
-Group:        System Environment/Daemons
+%package       nagios-plugins-metadata
+License:       GPLv2+ and LGPLv2+
+Summary:       Pacemaker Nagios Metadata
+Group:         System Environment/Daemons
 # NOTE below are the plugins this metadata uses.
 # These plugin packages are currently not requirements
 # for the nagios metadata because rhel does not ship these
@@ -327,47 +321,62 @@ Group:        System Environment/Daemons
 # rpm packages, or source. If rhel ships the nagios plugins
 # in the future, we should consider enabling the following
 # required fields.
-#Requires:     nagios-plugins-http
-#Requires:     nagios-plugins-ldap
-#Requires:     nagios-plugins-mysql
-#Requires:     nagios-plugins-pgsql
-#Requires:     nagios-plugins-tcp
-Requires:     pcmk-cluster-manager
+#Requires:      nagios-plugins-http
+#Requires:      nagios-plugins-ldap
+#Requires:      nagios-plugins-mysql
+#Requires:      nagios-plugins-pgsql
+#Requires:      nagios-plugins-tcp
+Requires:      pcmk-cluster-manager
 
-%description  nagios-plugins-metadata
+%description   nagios-plugins-metadata
 The metadata files required for Pacemaker to execute the nagios plugin
 monitor resources.
 
 %prep
-%setup -q -a 0 -n %{name}-%{commit}
-%setup -q -a 1 -n %{name}-%{commit}
-%autopatch -p1
+%autosetup -a 1 -n %{name}-%{commit} -S git_am -p 1
 
 # Force the local time
 #
-# Git sets the file date to the date of the last commit.
+# 'git' sets the file date to the date of the last commit.
 # This can result in files having been created in the future
 # when building on machines in timezones 'behind' the one the
 # commit occurred in - which seriously confuses 'make'
 find . -exec touch \{\} \;
 
 %build
+
+export CPPFLAGS="-DRHEL7_COMPAT"
+
+# Early versions of autotools (e.g. RHEL <= 5) do not support --docdir
+export docdir=%{pcmk_docdir}
+
+%if %{with hardening}
+# prefer distro-provided hardening flags in case they are defined
+# through _hardening_{c,ld}flags macros, configure script will
+# use its own defaults otherwise; if such hardenings are completely
+# undesired, rpmbuild using "--without hardening"
+# (or "--define '_without_hardening 1'")
+export CFLAGS_HARDENED_EXE="%{?_hardening_cflags}"
+export CFLAGS_HARDENED_LIB="%{?_hardening_cflags}"
+export LDFLAGS_HARDENED_EXE="%{?_hardening_ldflags}"
+export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
+%endif
+
 ./autogen.sh
 
-# For some reason, 'Apache Configuration' is no longer accepted by publican/Kate.pm on RHEL7
-sed -i 's/Apache Configuration/Bash/'  doc/Clusters_from_Scratch/en-US/Ch-Apache.txt
-
-# RHEL <= 5 does not support --docdir
-docdir=%{pcmk_docdir} %{configure}                 \
+%{configure}                                       \
         %{?with_profiling:   --with-profiling}     \
         %{?with_coverage:    --with-coverage}      \
         %{!?with_cman:       --without-cman}       \
+        --without-heartbeat                        \
+        %{!?with_doc:        --with-brand=}        \
+        %{!?with_hardening:  --disable-hardening}  \
         --with-initdir=%{_initrddir}               \
         --localstatedir=%{_var}                    \
-        --with-version=%{version}-%{release}       \
         --with-nagios                              \
         --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/   \
         --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/   \
+        --with-version=%{version}-%{release}
 
 %if 0%{?suse_version} >= 1200
 # Fedora handles rpath removal automagically
@@ -375,7 +384,7 @@ sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
 sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 %endif
 
-make %{_smp_mflags} V=1 docdir=%{pcmk_docdir} all
+make %{_smp_mflags} V=1 all
 
 %check
 # Prevent false positives in rpmlint
@@ -386,25 +395,16 @@ rm -rf %{buildroot}
 make DESTDIR=%{buildroot} docdir=%{pcmk_docdir} V=1 install
 
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
-mkdir -p ${RPM_BUILD_ROOT}%{_var}/lib/pacemaker/cores
 install -m 644 mcp/pacemaker.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/pacemaker
+install -m 644 tools/crm_mon.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/crm_mon
 
 mkdir -p %{buildroot}%{_datadir}/pacemaker/nagios/plugins-metadata
 for file in $(find nagios-agents-metadata-%{nagios_hash}/metadata -type f); do
-	# fping isn't shipped in rhel
-	if [ "$file" = "check_fping.xml" ]; then
-		continue
-	# udp plugin is not being shipped in rhel
-	elif [ "$file" = "check_udp.xml" ]; then
-		continue
-	fi
-	install -m 644 $file %{buildroot}%{_datadir}/pacemaker/nagios/plugins-metadata
+        install -m 644 $file %{buildroot}%{_datadir}/pacemaker/nagios/plugins-metadata
 done
 
-%if %{with upstart_job}
-mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/init
-install -m 644 mcp/pacemaker.upstart ${RPM_BUILD_ROOT}%{_sysconfdir}/init/pacemaker.conf
-install -m 644 mcp/pacemaker.combined.upstart ${RPM_BUILD_ROOT}%{_sysconfdir}/init/pacemaker.combined.conf
+%if %{defined _unitdir}
+mkdir -p ${RPM_BUILD_ROOT}%{_localstatedir}/lib/rpm-state/%{name}
 %endif
 
 # Scripts that should be executable
@@ -412,11 +412,8 @@ chmod a+x %{buildroot}/%{_datadir}/pacemaker/tests/cts/CTSlab.py
 
 # These are not actually scripts
 find %{buildroot} -name '*.xml' -type f -print0 | xargs -0 chmod a-x
-find %{buildroot} -name '*.xsl' -type f -print0 | xargs -0 chmod a-x
-find %{buildroot} -name '*.rng' -type f -print0 | xargs -0 chmod a-x
-find %{buildroot} -name '*.dtd' -type f -print0 | xargs -0 chmod a-x
 
-# Dont package static libs
+# Don't package static libs
 find %{buildroot} -name '*.a' -type f -print0 | xargs -0 rm -f
 find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 
@@ -424,12 +421,17 @@ find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 rm -f %{buildroot}/%{_libdir}/service_crm.so
 rm -f %{buildroot}/%{_sbindir}/fence_legacy
 rm -f %{buildroot}/%{_mandir}/man8/fence_legacy.*
-find %{buildroot} -name 'o2cb*' -type f -print0 | xargs -0 rm -f
+find %{buildroot} -name '*o2cb*' -type f -print0 | xargs -0 rm -f
 
 # Don't ship init scripts for systemd based platforms
 %if %{defined _unitdir}
 rm -f %{buildroot}/%{_initrddir}/pacemaker
 rm -f %{buildroot}/%{_initrddir}/pacemaker_remote
+%endif
+
+# Don't ship fence_pcmk where it has no use
+%if %{without cman}
+rm -f %{buildroot}/%{_sbindir}/fence_pcmk
 %endif
 
 %if %{with coverage}
@@ -445,6 +447,8 @@ done
 %clean
 rm -rf %{buildroot}
 
+%if %{defined _unitdir}
+
 %post
 %systemd_post pacemaker.service
 
@@ -452,7 +456,17 @@ rm -rf %{buildroot}
 %systemd_preun pacemaker.service
 
 %postun
-%systemd_postun_with_restart pacemaker.service 
+%systemd_postun_with_restart pacemaker.service
+
+%pre remote
+systemctl --quiet is-active pacemaker_remote
+if [ $? -eq 0 ] ; then
+    mkdir -p %{_localstatedir}/lib/rpm-state/%{name}
+    touch %{_localstatedir}/lib/rpm-state/%{name}/restart_pacemaker_remote
+    systemctl stop pacemaker_remote >/dev/null 2>&1
+else
+    rm -f %{_localstatedir}/lib/rpm-state/%{name}/restart_pacemaker_remote
+fi
 
 %post remote
 %systemd_post pacemaker_remote.service
@@ -461,7 +475,55 @@ rm -rf %{buildroot}
 %systemd_preun pacemaker_remote.service
 
 %postun remote
-%systemd_postun_with_restart pacemaker_remote.service 
+%systemd_postun_with_restart pacemaker_remote.service
+if [ $1 -eq 0 ] ; then
+    rm -f %{_localstatedir}/lib/rpm-state/%{name}/restart_pacemaker_remote
+fi
+
+%posttrans remote
+if [ -e %{_localstatedir}/lib/rpm-state/%{name}/restart_pacemaker_remote ] ; then
+    systemctl start pacemaker_remote >/dev/null 2>&1
+    rm -f %{_localstatedir}/lib/rpm-state/%{name}/restart_pacemaker_remote
+fi
+
+%post cli
+%systemd_post crm_mon.service
+
+%preun cli
+%systemd_preun crm_mon.service
+
+%postun cli
+%systemd_postun_with_restart crm_mon.service
+
+%else
+
+%post
+/sbin/chkconfig --add pacemaker || :
+%if %{with cman} && %{cman_native}
+# make fence_pcmk in cluster.conf valid instantly otherwise tools like ccs may
+# choke (until schema gets auto-regenerated on the next start of cluster),
+# per the protocol shared with other packages contributing to cluster.rng
+/usr/sbin/ccs_update_schema >/dev/null 2>&1 || :
+%endif
+
+%preun
+/sbin/service pacemaker stop || :
+if [ $1 -eq 0 ]; then
+    # Package removal, not upgrade
+    /sbin/chkconfig --del pacemaker || :
+fi
+
+%post remote
+/sbin/chkconfig --add pacemaker_remote || :
+
+%preun remote
+/sbin/service pacemaker_remote stop &>/dev/null || :
+if [ $1 -eq 0 ]; then
+    # Package removal, not upgrade
+    /sbin/chkconfig --del pacemaker_remote || :
+fi
+
+%endif
 
 %pre -n %{name}-libs
 
@@ -481,9 +543,6 @@ exit 0
 ###########################################################
 %defattr(-,root,root)
 
-%exclude %{_datadir}/pacemaker/tests
-
-%config(noreplace) %{_sysconfdir}/logrotate.d/pacemaker
 %config(noreplace) %{_sysconfdir}/sysconfig/pacemaker
 %{_sbindir}/pacemakerd
 
@@ -493,12 +552,6 @@ exit 0
 %{_initrddir}/pacemaker
 %endif
 
-%exclude %{_datadir}/pacemaker/report.common
-%exclude %{_datadir}/pacemaker/report.collector
-%exclude %{_datadir}/pacemaker/nagios/plugins-metadata/*
-%{_datadir}/pacemaker
-%{_datadir}/snmp/mibs/PCMK-MIB.txt
-
 %exclude %{_libexecdir}/pacemaker/lrmd_test
 %exclude %{_sbindir}/pacemaker_remoted
 %{_libexecdir}/pacemaker/*
@@ -506,50 +559,58 @@ exit 0
 %{_sbindir}/crm_attribute
 %{_sbindir}/crm_master
 %{_sbindir}/crm_node
-%{_sbindir}/attrd_updater
+%if %{with cman}
 %{_sbindir}/fence_pcmk
+%endif
 %{_sbindir}/stonith_admin
 
-%if %{with cman}
-%{_bindir}/ccs2cib
-%{_bindir}/ccs_flatten
-%{_bindir}/disable_rgmanager
+%doc %{_mandir}/man7/crmd.*
+%doc %{_mandir}/man7/pengine.*
+%doc %{_mandir}/man7/stonithd.*
+%if %{without cman} || !%{cman_native}
+%doc %{_mandir}/man7/ocf_pacemaker_controld.*
 %endif
-
-%doc %{_mandir}/man7/*
-%doc %{_mandir}/man8/attrd_updater.*
+%doc %{_mandir}/man7/ocf_pacemaker_remote.*
 %doc %{_mandir}/man8/crm_attribute.*
 %doc %{_mandir}/man8/crm_node.*
 %doc %{_mandir}/man8/crm_master.*
+%if %{with cman}
 %doc %{_mandir}/man8/fence_pcmk.*
+%endif
 %doc %{_mandir}/man8/pacemakerd.*
 %doc %{_mandir}/man8/stonith_admin.*
 
-%doc COPYING
+%doc %{_datadir}/pacemaker/alerts
+
+%license COPYING
 %doc AUTHORS
 %doc ChangeLog
 
-%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/cib
-%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/cores
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/pengine
-%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/blackbox
-%dir /usr/lib/ocf
-%dir /usr/lib/ocf/resource.d
+%if %{without cman} || !%{cman_native}
+/usr/lib/ocf/resource.d/pacemaker/controld
+%endif
+/usr/lib/ocf/resource.d/pacemaker/remote
 /usr/lib/ocf/resource.d/.isolation
-/usr/lib/ocf/resource.d/pacemaker
 
+%if "%{?cs_version}" != "UNKNOWN"
 %if 0%{?cs_version} < 2
 %{_libexecdir}/lcrso/pacemaker.lcrso
 %endif
-
-%if %{with upstart_job}
-%config(noreplace) %{_sysconfdir}/init/pacemaker.conf
-%config(noreplace) %{_sysconfdir}/init/pacemaker.combined.conf
 %endif
 
 %files cli
 %defattr(-,root,root)
+
+%config(noreplace) %{_sysconfdir}/logrotate.d/pacemaker
+%config(noreplace) %{_sysconfdir}/sysconfig/crm_mon
+
+%if %{defined _unitdir}
+%{_unitdir}/crm_mon.service
+%endif
+
+%{_sbindir}/attrd_updater
 %{_sbindir}/cibadmin
 %{_sbindir}/crm_diff
 %{_sbindir}/crm_error
@@ -564,11 +625,26 @@ exit 0
 %{_sbindir}/crm_simulate
 %{_sbindir}/crm_report
 %{_sbindir}/crm_ticket
-%{_datadir}/pacemaker/report.common
-%{_datadir}/pacemaker/report.collector
+%exclude %{_datadir}/pacemaker/alerts
+%exclude %{_datadir}/pacemaker/tests
+%exclude %{_datadir}/pacemaker/nagios
+%{_datadir}/pacemaker
+%{_datadir}/snmp/mibs/PCMK-MIB.txt
 
+%exclude /usr/lib/ocf/resource.d/pacemaker/controld
+%exclude /usr/lib/ocf/resource.d/pacemaker/remote
+
+%dir /usr/lib/ocf
+%dir /usr/lib/ocf/resource.d
+/usr/lib/ocf/resource.d/pacemaker
+
+%doc %{_mandir}/man7/*
+%exclude %{_mandir}/man7/crmd.*
+%exclude %{_mandir}/man7/pengine.*
+%exclude %{_mandir}/man7/stonithd.*
+%exclude %{_mandir}/man7/ocf_pacemaker_controld.*
+%exclude %{_mandir}/man7/ocf_pacemaker_remote.*
 %doc %{_mandir}/man8/*
-%exclude %{_mandir}/man8/attrd_updater.*
 %exclude %{_mandir}/man8/crm_attribute.*
 %exclude %{_mandir}/man8/crm_node.*
 %exclude %{_mandir}/man8/crm_master.*
@@ -577,13 +653,13 @@ exit 0
 %exclude %{_mandir}/man8/pacemaker_remoted.*
 %exclude %{_mandir}/man8/stonith_admin.*
 
-%if %{defined _unitdir}
-%{_unitdir}/crm_mon.service
-%endif
-
-%doc COPYING
+%license COPYING
 %doc AUTHORS
 %doc ChangeLog
+
+%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker
+%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/blackbox
+%dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/cores
 
 %files -n %{name}-libs
 %defattr(-,root,root)
@@ -597,13 +673,13 @@ exit 0
 %{_libdir}/libpengine.so.*
 %{_libdir}/libstonithd.so.*
 %{_libdir}/libtransitioner.so.*
-%doc COPYING.LIB
+%license COPYING.LIB
 %doc AUTHORS
 
 %files -n %{name}-cluster-libs
 %defattr(-,root,root)
 %{_libdir}/libcrmcluster.so.*
-%doc COPYING.LIB
+%license COPYING.LIB
 %doc AUTHORS
 
 %files remote
@@ -611,6 +687,7 @@ exit 0
 
 %config(noreplace) %{_sysconfdir}/sysconfig/pacemaker
 %if %{defined _unitdir}
+%ghost %{_localstatedir}/lib/rpm-state/%{name}
 %{_unitdir}/pacemaker_remote.service
 %else
 %{_initrddir}/pacemaker_remote
@@ -618,7 +695,7 @@ exit 0
 
 %{_sbindir}/pacemaker_remoted
 %{_mandir}/man8/pacemaker_remoted.*
-%doc COPYING.LIB
+%license COPYING
 %doc AUTHORS
 
 %files doc
@@ -630,7 +707,7 @@ exit 0
 %{py_site}/cts
 %{_datadir}/pacemaker/tests/cts
 %{_libexecdir}/pacemaker/lrmd_test
-%doc COPYING.LIB
+%license COPYING
 %doc AUTHORS
 
 %files -n %{name}-libs-devel
@@ -643,7 +720,7 @@ exit 0
 %{_var}/lib/pacemaker/gcov
 %endif
 %{_libdir}/pkgconfig/*.pc
-%doc COPYING.LIB
+%license COPYING.LIB
 %doc AUTHORS
 
 %files nagios-plugins-metadata
@@ -652,32 +729,103 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
-* Fri Jun 17 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.4
-- Fix multiple issues with crm_resource --restart
-- Properly handle descendents of unrunnable clones
-- Resolves: rhbz#1347806
-- Resolves: rhbz#1349493
+* Thu Sep 22 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11
+- Sanitize readable CIB output collected by crm_report
+- Document crm_report --sos-mode option
+- Speed up crm_report on Pacemaker Remote nodes
+- Avoid sbd fencing when upgrading pacemaker_remote package
+- Resolves: rhbz#1219188
+- Resolves: rhbz#1235434
+- Resolves: rhbz#1323544
+- Resolves: rhbz#1372009
 
-* Fri Jun 10 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.3
-- Properly clear remote node transient attributes on disconnect
-- Resolves: rhbz#1344223
+* Mon Aug 15 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-10
+- Only clear remote node operation history on startup
+- Resend a lost shutdown request
+- Correctly detect and report invalid configurations
+- Don't include manual page for resource agent that isn't included
+- Resolves: rhbz#1288929
+- Resolves: rhbz#1310486
+- Resolves: rhbz#1352039
 
-* Tue Jan 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.2
-- Properly cache remote nodes when adding node attributes
-- Resolves: rhbz#1299348
+* Fri Aug 5 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-9
+- Make crm_mon XML schema handle multiple-active resources
+- Resolves: rhbz#1364500
 
-* Mon Jan 18 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.13-10.1
-- Prevent lrmd crash when logging certain systemd operation failures
-- Handle systemd shutdown properly
-- Don't delete fence device when deleting an attribute
-- Handle new top output format in HealthCPU resource
-- Implement graceful stopping of pacemaker_remote
-- Update CTS to match applied code patches
-- Resolves: rhbz#1299339
-- Resolves: rhbz#1299340
-- Resolves: rhbz#1299341
-- Resolves: rhbz#1299342
-- Resolves: rhbz#1299348
+* Wed Aug 3 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-8
+- Quote timestamp-format correctly in alert_snmp.sh.sample
+- Unregister CIB callbacks correctly
+- Print resources section heading consistently in crm_mon output
+- Resolves: rhbz#773656
+- Resolves: rhbz#1361533
+
+* Tue Jul 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-7
+- Avoid null dereference
+- Resolves: rhbz#1290592
+
+* Tue Jul 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-6
+- Fix transition failure with start-then-stop order constraint + unfencing
+- Resolves: rhbz#1290592
+
+* Fri Jul 1 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-5
+- Update spec file for toolchain hardening
+- Resolves: rhbz#1242258
+
+* Tue Jun 28 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-4
+- Take advantage of toolchain hardening
+- Resolves: rhbz#1242258
+
+* Wed Jun 22 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-3
+- Rebase to upstream e174ec84857e087210b9dacee3318f8203176129 (1.1.15)
+- Resolves: rhbz#1304771
+  Resolves: rhbz#1303765
+  Resolves: rhbz#1327469
+  Resolves: rhbz#1337688
+  Resolves: rhbz#1345876
+  Resolves: rhbz#1346726
+
+* Fri Jun 10 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-2
+- Rebase to upstream 25920dbdbc7594fc944a963036996f724c63a8b8 (1.1.15-rc4)
+- Resolves: rhbz#1304771
+  Resolves: rhbz#773656
+  Resolves: rhbz#1240330
+  Resolves: rhbz#1281450
+  Resolves: rhbz#1286316
+  Resolves: rhbz#1287315
+  Resolves: rhbz#1323544
+
+* Tue May 31 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-1
+- Rebase to upstream 2c148ac30dfcc2cfb91dc367ed469b6f227a8abc (1.1.15-rc3+)
+- Resolves: rhbz#1304771
+  Resolves: rhbz#1040685
+  Resolves: rhbz#1219188
+  Resolves: rhbz#1235434
+  Resolves: rhbz#1268313
+  Resolves: rhbz#1284069
+  Resolves: rhbz#1287868
+  Resolves: rhbz#1288929
+  Resolves: rhbz#1312094
+  Resolves: rhbz#1314157
+  Resolves: rhbz#1321711
+  Resolves: rhbz#1338623
+
+* Thu Feb 18 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.14-11
+- Rebase to upstream 2cccd43d6b7f2525d406251e14ef37626e29c51f (1.1.14+)
+- Resolves: rhbz#1304771
+  Resolves: rhbz#1207388
+  Resolves: rhbz#1240330
+  Resolves: rhbz#1281450
+  Resolves: rhbz#1284069
+  Resolves: rhbz#1286316
+  Resolves: rhbz#1287315
+  Resolves: rhbz#1287868
+  Resolves: rhbz#1288929
+  Resolves: rhbz#1303765
+- This also updates the packaging to follow upstream more closely,
+  most importantly moving some files from the pacemaker package to
+  pacemaker-cli (including XML schemas, SNMP MIB, attrd_updater command,
+  most ocf:pacemaker resource agents, and related man pages),
+  and deploying /etc/sysconfig/crm_mon.
 
 * Thu Oct 08 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-10
 - More improvements when updating and deleting meta attributes
