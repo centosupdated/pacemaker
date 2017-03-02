@@ -83,7 +83,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.4
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -112,10 +112,17 @@ Patch11:       011-resend-shutdown.patch
 Patch12:       012-invalid-config-loop.patch
 Patch13:       013-clear-remote-history.patch
 Patch14:       014-crm_report.patch
+Patch15:       015-node-terminology.patch
+Patch16:       016-guest-fencing.patch
+Patch17:       017-guest-fencing-tests.patch
+Patch18:       018-guest-fencing-cl5247-test.patch
+Patch19:       019-guest-fencing-status.patch
+Patch20:       020-crm_node-remote.patch
 
 # patches that aren't from upstream
 Patch100:      CVE-2016-7035.patch
 Patch101:      lrmd-protocol-version.patch
+Patch102:      crm_node-regression-tests.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -735,6 +742,14 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Wed Feb 8 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.4
+- Allow resource agents to correctly determine remote node name
+- Resolves: rhbz#1420426
+
+* Tue Jan 10 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.3
+- Correctly imply stopped resources after guest node recovery
+- Resolves: rhbz#1411425
+
 * Wed Oct 26 2016 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.2
 - Preserve rolling upgrades involving Pacemaker Remote nodes
 - Resolves: rhbz#1389023
