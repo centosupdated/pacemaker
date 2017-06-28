@@ -83,7 +83,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.4
+Release:       %{pcmk_release}%{?dist}.5
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -118,6 +118,9 @@ Patch17:       017-guest-fencing-tests.patch
 Patch18:       018-guest-fencing-cl5247-test.patch
 Patch19:       019-guest-fencing-status.patch
 Patch20:       020-crm_node-remote.patch
+Patch21:       021-static-tables.patch
+Patch22:       022-inflight-systemd.patch
+Patch23:       023-recurring-null.patch
 
 # patches that aren't from upstream
 Patch100:      CVE-2016-7035.patch
@@ -742,6 +745,10 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Tue May 16 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.5
+- Avoid lrmd segmentation fault when cancelling in-flight systemd operation
+- Resolves: rhbz#1452196
+
 * Wed Feb 8 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.15-11.4
 - Allow resource agents to correctly determine remote node name
 - Resolves: rhbz#1420426
