@@ -143,7 +143,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.2
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -226,6 +226,17 @@ Patch65:        065-coverity-cleanup.patch
 Patch66:        066-forward-compat.patch
 Patch67:        067-bundle-constraints.patch
 Patch68:        068-bundle-weight-fix.patch
+Patch69:        069-ipc-refactor.patch
+Patch70:        070-check_positive_number.patch
+Patch71:        071-cluster-ipc-limit.patch
+Patch72:        072-bundle-placement.patch
+Patch73:        073-shutdown-logging.patch
+Patch74:        074-bundle-ordering.patch
+Patch75:        075-bundle-memory.patch
+Patch76:        076-quorum-loss.patch
+Patch77:        077-reenable-fence-device.patch
+Patch78:        078-fencing-memory.patch
+Patch79:        079-crm_report.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
@@ -895,6 +906,23 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Fri Aug 18 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.2
+- Allow crm_report to work when no log files are specified
+- Resolves: rhbz#1482852
+
+%changelog
+* Tue Aug 15 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.1
+- Add cluster-ipc-limit option to avoid CIB eviction in large clusters
+- Implement ordering constraints involving bundles
+- Always re-check resource placement after quorum loss
+- Avoid stonithd crash when disabling fence device with queued actions
+- Allow re-enabled fence devices to be used
+- Resolves: rhbz#1478298
+- Resolves: rhbz#1481139
+- Resolves: rhbz#1481140
+- Resolves: rhbz#1481141
+- Resolves: rhbz#1481142
+
 * Tue Jun 20 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12
 - Avoid unnecessary restarts when recovering remote connections
 - Resolves: rhbz#1448773
