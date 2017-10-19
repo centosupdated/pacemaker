@@ -143,7 +143,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.4
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -237,10 +237,28 @@ Patch76:        076-quorum-loss.patch
 Patch77:        077-reenable-fence-device.patch
 Patch78:        078-fencing-memory.patch
 Patch79:        079-crm_report.patch
+Patch80:        080-docker-location.patch
+Patch81:        081-fence-logs.patch
+Patch82:        082-unrecoverable-remotes.patch
+Patch83:        083-unrecoverable-remotes-test.patch
+Patch84:        084-remote-fence-test.patch
+Patch85:        085-remote-fence-test2.patch
+Patch86:        086-nested-containers.patch
+Patch87:        087-nested-containers-test.patch
+Patch88:        088-str-table.patch
+Patch89:        089-unfencing.patch
+Patch90:        090-remote-fence-loop.patch
+Patch91:        091-compat.patch
+Patch92:        092-remote-fencing.patch
+Patch93:        093-bundle-fixes.patch
+Patch94:        094-attrd_updater.patch
+Patch95:        095-attrd-client-leak.patch
+Patch96:        096-digest-leak.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
 Patch101:      rhbz-url.patch
+Patch102:      regression-test-feature-set.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -904,6 +922,20 @@ exit 0
 %defattr(-,root,root)
 %dir %{_datadir}/pacemaker/nagios/plugins-metadata
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
+
+%changelog
+* Mon Oct 2 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.4
+- Avoid memory leak when unfencing is needed
+- Resolves: rhbz#1491544
+
+%changelog
+* Mon Oct 2 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.3
+- Allow unfencing of remote nodes
+- Support clone notifications for bundle resources
+- Support colocation constraints involving bundles
+- Support container-attribute-target resource meta-attribute
+- Resolves: rhbz#1491544
+- Resolves: rhbz#1497602
 
 %changelog
 * Fri Aug 18 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.2
