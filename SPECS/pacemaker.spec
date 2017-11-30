@@ -143,7 +143,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.4
+Release:       %{pcmk_release}%{?dist}.5
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -254,11 +254,19 @@ Patch93:        093-bundle-fixes.patch
 Patch94:        094-attrd_updater.patch
 Patch95:        095-attrd-client-leak.patch
 Patch96:        096-digest-leak.patch
+Patch97:        097-bundle-child-flags.patch
+Patch98:        098-cleanup.patch
+Patch99:        099-remote-probe.patch
+Patch100:       100-bundle-fixes.patch
+Patch101:       101-bundle-probes.patch
+Patch102:       102-stop-before-probes.patch
+Patch103:       103-use-of-null.patch
+Patch104:       104-cleanup-wait.patch
 
 # patches that aren't from upstream
-Patch100:      lrmd-protocol-version.patch
-Patch101:      rhbz-url.patch
-Patch102:      regression-test-feature-set.patch
+Patch200:      lrmd-protocol-version.patch
+Patch201:      rhbz-url.patch
+Patch202:      regression-test-feature-set.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -924,6 +932,12 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Mon Nov 13 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.5
+- Fix multiple issues with bundle resources
+- Handle clean-ups of primitive within bundle properly
+- Resolves: rhbz#1509871
+- Resolves: rhbz#1509874
+
 * Mon Oct 2 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.4
 - Avoid memory leak when unfencing is needed
 - Resolves: rhbz#1491544
