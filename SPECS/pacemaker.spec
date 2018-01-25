@@ -143,7 +143,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.5
+Release:       %{pcmk_release}%{?dist}.7
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -262,6 +262,14 @@ Patch101:       101-bundle-probes.patch
 Patch102:       102-stop-before-probes.patch
 Patch103:       103-use-of-null.patch
 Patch104:       104-cleanup-wait.patch
+Patch105:       105-refactor.patch
+Patch106:       106-probes.patch
+Patch107:       107-unfencing.patch
+Patch108:       108-bundle-migrate.patch
+Patch109:       109-bundles.patch
+Patch110:       110-bundles.patch
+Patch111:       111-use-of-null.patch
+Patch112:       112-use-of-null.patch
 
 # patches that aren't from upstream
 Patch200:      lrmd-protocol-version.patch
@@ -932,6 +940,16 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Tue Jan 2 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.7
+- Fix use-of-NULL memory issues
+- Resolves: rhbz#1527810
+
+* Wed Dec 20 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.6
+- Fix unfencing regression
+- Prevent invalid transition with bundles
+- Resolves: rhbz#1524828
+- Resolves: rhbz#1527810
+
 * Mon Nov 13 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.5
 - Fix multiple issues with bundle resources
 - Handle clean-ups of primitive within bundle properly
@@ -942,7 +960,6 @@ exit 0
 - Avoid memory leak when unfencing is needed
 - Resolves: rhbz#1491544
 
-%changelog
 * Mon Oct 2 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.3
 - Allow unfencing of remote nodes
 - Support clone notifications for bundle resources
@@ -951,12 +968,10 @@ exit 0
 - Resolves: rhbz#1491544
 - Resolves: rhbz#1497602
 
-%changelog
 * Fri Aug 18 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.2
 - Allow crm_report to work when no log files are specified
 - Resolves: rhbz#1482852
 
-%changelog
 * Tue Aug 15 2017 Ken Gaillot <kgaillot@redhat.com> - 1.1.16-12.1
 - Add cluster-ipc-limit option to avoid CIB eviction in large clusters
 - Implement ordering constraints involving bundles
