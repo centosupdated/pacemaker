@@ -160,7 +160,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -183,6 +183,9 @@ Patch4:        004-cleanup.patch
 Patch5:        005-corosync.patch
 Patch6:        006-fail-count.patch
 Patch7:        007-stderr.patch
+Patch8:        008-bundle-ordering.patch
+Patch9:        009-sbd-guest.patch
+Patch10:       010-route-notify.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
@@ -867,6 +870,14 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Tue Nov 6 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.1
+- Route remote clone notifications through correct cluster node
+- Allow clean-up of managed guest nodes and bundle nodes
+- Allow use of guest nodes and bundles in clusters with sbd fencing
+- Resolves: rhbz#1646347
+- Resolves: rhbz#1646350
+- Resolves: rhbz#1646872
+
 * Mon Sep 24 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8
 - Ensure crm_resource --force-* commands get stderr messages
 - Resolves: rhbz#1628947
