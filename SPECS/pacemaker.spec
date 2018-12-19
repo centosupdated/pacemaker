@@ -160,7 +160,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.1
+Release:       %{pcmk_release}%{?dist}.2
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -186,6 +186,7 @@ Patch7:        007-stderr.patch
 Patch8:        008-bundle-ordering.patch
 Patch9:        009-sbd-guest.patch
 Patch10:       010-route-notify.patch
+Patch11:       011-notifs.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
@@ -205,7 +206,7 @@ Provides:      pcmk-cluster-manager
 
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 # Pacemaker targets compatibility with python 2.6+ and 3.2+
 Requires:      python >= 2.6
@@ -870,6 +871,10 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Thu Nov 29 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.2
+- Don't schedule clone notifications behind stopped remote connection
+- Resolves: rhbz#1654602
+
 * Tue Nov 6 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.1
 - Route remote clone notifications through correct cluster node
 - Allow clean-up of managed guest nodes and bundle nodes
