@@ -160,7 +160,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.4
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -187,6 +187,12 @@ Patch8:        008-bundle-ordering.patch
 Patch9:        009-sbd-guest.patch
 Patch10:       010-route-notify.patch
 Patch11:       011-notifs.patch
+Patch12:       012-stonith-ordering.patch
+Patch13:       013-pseudo-removal.patch
+Patch14:       014-cli-test.patch
+Patch15:       015-remote-ordering.patch
+Patch16:       016-regression-tests.patch.gz
+Patch17:       017-cleanup-pending-op.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
@@ -871,6 +877,16 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Mon Jan 14 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.4
+- Fix regression in resource clean-up/refresh when an operation is pending
+- Resolves: rhbz#1665816
+
+* Tue Jan 8 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.3
+- Fix regression in crm_resource --refresh
+- Order resource moves after remote connection starts
+- Resolves: rhbz#1664242
+- Resolves: rhbz#1664243
+
 * Thu Nov 29 2018 Ken Gaillot <kgaillot@redhat.com> - 1.1.19-8.2
 - Don't schedule clone notifications behind stopped remote connection
 - Resolves: rhbz#1654602
