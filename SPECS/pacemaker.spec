@@ -226,7 +226,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -880,6 +880,9 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon May 20 2019 Pablo Greco <pgreco@centosproject.org> - 2.0.1-4
+- Allow building in armhfp
+
 * Tue Jan 29 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4
 - Remove duplicate fence history state listing in crm_mon XML output
 - Resolves: rhbz#1667191
