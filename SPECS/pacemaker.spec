@@ -195,7 +195,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.3
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -212,6 +212,11 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
 Patch1:        001-rc4.patch
+Patch2:        002-security.patch
+Patch3:        003-security-log.patch
+Patch4:        004-security-active.patch
+Patch5:        005-security-code.patch
+Patch6:        006-migration.patch
 
 # patches that aren't from upstream
 Patch100:      rhbz-url.patch
@@ -226,7 +231,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -880,8 +885,29 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
-* Mon May 20 2019 Pablo Greco <pgreco@centosproject.org> - 2.0.1-4
-- Allow building in armhfp
+* Thu May 9 2019 Klaus Wenninger <kwenning@redhat.com> - 2.0.1-4.3
+- New build with fixed test in gating.yaml
+- Resolves: rhbz#1694557
+- Resolves: rhbz#1695247
+- Resolves: rhbz#1697264
+- Resolves: rhbz#1697265
+
+* Mon May 6 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.2
+- New build to apply z-stream tag
+- Resolves: rhbz#1694557
+- Resolves: rhbz#1695247
+- Resolves: rhbz#1697264
+- Resolves: rhbz#1697265
+
+* Sun May 5 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.1
+- Improve clients' authentication of IPC servers (CVE-2018-16877)
+- Fix use-after-free with potential information disclosure (CVE-2019-3885)
+- Improve pacemakerd authentication of running subdaemons (CVE-2018-16878)
+- Restore correct behavior when live migration is interrupted
+- Resolves: rhbz#1694557
+- Resolves: rhbz#1695247
+- Resolves: rhbz#1697264
+- Resolves: rhbz#1697265
 
 * Tue Jan 29 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4
 - Remove duplicate fence history state listing in crm_mon XML output
