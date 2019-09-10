@@ -195,7 +195,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.3
+Release:       %{pcmk_release}%{?dist}.4
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -217,6 +217,8 @@ Patch3:        003-security-log.patch
 Patch4:        004-security-active.patch
 Patch5:        005-security-code.patch
 Patch6:        006-migration.patch
+Patch7:        007-unfencing.patch
+Patch8:        008-remote.patch
 
 # patches that aren't from upstream
 Patch100:      rhbz-url.patch
@@ -231,7 +233,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -885,6 +887,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Aug 5 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.4
+- Handle losing remote node while it is shutting down
+- Resolves: rhbz#1734066
+
 * Thu May 9 2019 Klaus Wenninger <kwenning@redhat.com> - 2.0.1-4.3
 - New build with fixed test in gating.yaml
 - Resolves: rhbz#1694557
