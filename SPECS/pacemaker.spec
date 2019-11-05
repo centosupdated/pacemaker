@@ -13,12 +13,12 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.1
-%global specversion 4
+%global pcmkversion 2.0.2
+%global specversion 3
 
 ## Upstream commit (or git tag, such as "Pacemaker-" plus the
 ## {pcmkversion} macro for an official release) to use for this package
-%global commit 0eb799156489376e13fb79dca47ea9160e9d4595
+%global commit 744a30d655c9fbd66ad6e103697db0283bb90779
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -195,7 +195,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.4
+Release:       %{pcmk_release}%{?dist}
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -211,17 +211,17 @@ Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{na
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:        001-rc4.patch
-Patch2:        002-security.patch
-Patch3:        003-security-log.patch
-Patch4:        004-security-active.patch
-Patch5:        005-security-code.patch
-Patch6:        006-migration.patch
-Patch7:        007-unfencing.patch
-Patch8:        008-remote.patch
-
-# patches that aren't from upstream
-Patch100:      rhbz-url.patch
+Patch1:        001-xmldiffs.patch
+Patch2:        002-failed-monitors.patch
+Patch3:        003-fencer-logs.patch
+Patch4:        004-concurrent-fencing.patch
+Patch5:        005-glib-priorities.patch
+Patch6:        006-bundle-fixes.patch
+Patch7:        007-fork-controld_fencing.patch
+Patch8:        008-stonith_admin-header-refactoring.patch
+Patch9:        009-improve-pacemaker_remote-handling.patch
+Patch10:       010-fix-history-handing-on-fenced-restart.patch
+Patch11:       011-crm_report.patch
 
 Requires:      resource-agents
 Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
@@ -277,6 +277,13 @@ BuildRequires: inkscape asciidoc publican
 %endif
 
 Provides:      pcmk-cluster-manager = %{version}-%{release}
+Provides:      pcmk-cluster-manager%{?_isa} = %{version}-%{release}
+
+# Bundled bits
+## Pacemaker uses the crypto/md5-buffer module from gnulib
+%if 0%{?fedora} || 0%{?rhel}
+Provides:      bundled(gnulib)
+%endif
 
 %description
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -297,9 +304,11 @@ License:       GPLv2+ and LGPLv2+
 Summary:       Command line tools for controlling Pacemaker clusters
 Group:         System Environment/Daemons
 Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
-#%if 0%{?fedora} > 22 || 0%{?rhel} > 7
+%if 0%{?fedora} > 22 || 0%{?rhel} > 7
 #Recommends:    pcmk-cluster-manager = %{version}-%{release}
-#%endif
+Requires:      tar
+Requires:      bzip2
+%endif
 Requires:      perl-TimeDate
 Requires:      procps-ng
 Requires:      psmisc
@@ -319,6 +328,8 @@ Summary:       Core Pacemaker libraries
 Group:         System Environment/Daemons
 Requires(pre): shadow-utils
 Requires:      %{name}-schemas = %{version}-%{release}
+# sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
+Conflicts:     sbd < 1.4.0
 
 %description libs
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -358,6 +369,7 @@ Requires:      procps-ng
 # -remote can be fully independent of systemd
 %{?systemd_ordering}%{!?systemd_ordering:%{?systemd_requires}}
 Provides:      pcmk-cluster-manager = %{version}-%{release}
+Provides:      pcmk-cluster-manager%{?_isa} = %{version}-%{release}
 
 %description remote
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -466,6 +478,9 @@ export docdir=%{pcmk_docdir}
 
 export systemdunitdir=%{?_unitdir}%{!?_unitdir:no}
 
+# RHEL changes pacemaker's concurrent-fencing default to true
+export CPPFLAGS="-DDEFAULT_CONCURRENT_FENCING_TRUE"
+
 %if %{with hardening}
 # prefer distro-provided hardening flags in case they are defined
 # through _hardening_{c,ld}flags macros, configure script will
@@ -490,6 +505,7 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{?gnutls_priorities:  --with-gnutls-priorities="%{gnutls_priorities}"} \
         --with-initdir=%{_initrddir}                                            \
         --localstatedir=%{_var}                                                 \
+        --with-bug-url=https://bugzilla.redhat.com/                             \
         --with-nagios                                                             \
         --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/ \
         --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/                       \
@@ -504,7 +520,7 @@ sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 make %{_smp_mflags} V=1 all
 
 %check
-{ cts/cts-scheduler --run one-or-more-unrunnable-instances \
+{ cts/cts-scheduler --run load-stopped-loop \
   && cts/cts-cli \
   && touch .CHECKED
 } 2>&1 | sed 's/[fF]ail/faiil/g'  # prevent false positives in rpmlint
@@ -715,7 +731,6 @@ exit 0
 
 %{_sbindir}/crm_attribute
 %{_sbindir}/crm_master
-%{_sbindir}/stonith_admin
 
 %doc %{_mandir}/man7/pacemaker-controld.*
 %doc %{_mandir}/man7/pacemaker-schedulerd.*
@@ -725,7 +740,6 @@ exit 0
 %doc %{_mandir}/man8/crm_attribute.*
 %doc %{_mandir}/man8/crm_master.*
 %doc %{_mandir}/man8/pacemakerd.*
-%doc %{_mandir}/man8/stonith_admin.*
 
 %doc %{_datadir}/pacemaker/alerts
 
@@ -764,6 +778,7 @@ exit 0
 %{_sbindir}/crm_mon
 %{_sbindir}/crm_node
 %{_sbindir}/crm_resource
+%{_sbindir}/crm_rule
 %{_sbindir}/crm_standby
 %{_sbindir}/crm_verify
 %{_sbindir}/crmadmin
@@ -772,11 +787,11 @@ exit 0
 %{_sbindir}/crm_simulate
 %{_sbindir}/crm_report
 %{_sbindir}/crm_ticket
-%exclude %{_datadir}/pacemaker/alerts
-%exclude %{_datadir}/pacemaker/tests
-%{_datadir}/pacemaker
-%exclude %{_datadir}/pacemaker/*.rng
-%exclude %{_datadir}/pacemaker/*.xsl
+%{_sbindir}/stonith_admin
+# "dirname" is owned by -schemas, which is a prerequisite
+%{_datadir}/pacemaker/report.collector
+%{_datadir}/pacemaker/report.common
+# XXX "dirname" is not owned by any prerequisite
 %{_datadir}/snmp/mibs/PCMK-MIB.txt
 
 %exclude /usr/lib/ocf/resource.d/pacemaker/controld
@@ -797,7 +812,6 @@ exit 0
 %exclude %{_mandir}/man8/crm_master.*
 %exclude %{_mandir}/man8/pacemakerd.*
 %exclude %{_mandir}/man8/pacemaker-remoted.*
-%exclude %{_mandir}/man8/stonith_admin.*
 
 %license licenses/GPLv2
 %doc COPYING
@@ -816,9 +830,8 @@ exit 0
 %{_libdir}/libcrmcommon.so.*
 %{_libdir}/libpe_status.so.*
 %{_libdir}/libpe_rules.so.*
-%{_libdir}/libpengine.so.*
+%{_libdir}/libpacemaker.so.*
 %{_libdir}/libstonithd.so.*
-%{_libdir}/libtransitioner.so.*
 %license licenses/LGPLv2.1
 %doc COPYING
 %doc ChangeLog
@@ -878,8 +891,10 @@ exit 0
 
 %files schemas
 %license licenses/GPLv2
+%dir %{_datadir}/pacemaker
 %{_datadir}/pacemaker/*.rng
 %{_datadir}/pacemaker/*.xsl
+%{_datadir}/pacemaker/api
 
 %files nagios-plugins-metadata
 %dir %{_datadir}/pacemaker/nagios/plugins-metadata
@@ -887,33 +902,44 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
-* Mon Aug 5 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.4
-- Handle losing remote node while it is shutting down
-- Resolves: rhbz#1734066
+* Mon Aug 26 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3
+- Make pacemaker-cli require tar and bzip2
+- Resolves: rhbz#1741580
 
-* Thu May 9 2019 Klaus Wenninger <kwenning@redhat.com> - 2.0.1-4.3
-- New build with fixed test in gating.yaml
-- Resolves: rhbz#1694557
-- Resolves: rhbz#1695247
-- Resolves: rhbz#1697264
-- Resolves: rhbz#1697265
+* Fri Jun 21 2019 Klaus Wenninger <kwenning@redhat.com> - 2.0.2-2
+- Synchronize fence-history on fenced-restart
+- Cleanup leftover pending-fence-actions when fenced is restarted
+- Improve fencing of remote-nodes
+- Resolves: rhbz#1708380
+- Resolves: rhbz#1708378
+- Resolves: rhbz#1721198
+- Resolves: rhbz#1695737
 
-* Mon May 6 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.2
-- New build to apply z-stream tag
-- Resolves: rhbz#1694557
-- Resolves: rhbz#1695247
-- Resolves: rhbz#1697264
-- Resolves: rhbz#1697265
+* Thu Jun 6 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-1
+- Add stonith_admin option to display XML output
+- Add new crm_rule tool to check date/time rules
+- List any constraints cleared by crm_resource --clear
+- crm_resource --validate can now get resource parameters from command line
+- Rebase on upstream version 2.0.2
+- Default concurrent-fencing to true
+- Resolves: rhbz#1555939
+- Resolves: rhbz#1572116
+- Resolves: rhbz#1631752
+- Resolves: rhbz#1637020
+- Resolves: rhbz#1695737
+- Resolves: rhbz#1715426
 
-* Sun May 5 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4.1
+* Wed May 15 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-5
+- Add gating tests for CI
+- Restore correct behavior when live migration is interrupted
 - Improve clients' authentication of IPC servers (CVE-2018-16877)
 - Fix use-after-free with potential information disclosure (CVE-2019-3885)
 - Improve pacemakerd authentication of running subdaemons (CVE-2018-16878)
-- Restore correct behavior when live migration is interrupted
-- Resolves: rhbz#1694557
-- Resolves: rhbz#1695247
-- Resolves: rhbz#1697264
-- Resolves: rhbz#1697265
+- Resolves: rhbz#1682116
+- Resolves: rhbz#1684306
+- Resolves: rhbz#1694558
+- Resolves: rhbz#1694560
+- Resolves: rhbz#1694908
 
 * Tue Jan 29 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.1-4
 - Remove duplicate fence history state listing in crm_mon XML output
