@@ -195,7 +195,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.2
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -222,6 +222,8 @@ Patch8:        008-stonith_admin-header-refactoring.patch
 Patch9:        009-improve-pacemaker_remote-handling.patch
 Patch10:       010-fix-history-handing-on-fenced-restart.patch
 Patch11:       011-crm_report.patch
+Patch12:       012-fork-close.patch
+Patch13:       013-soft-limit.patch
 
 Requires:      resource-agents
 Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
@@ -233,7 +235,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -902,6 +904,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Oct 28 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3.2
+- Correct gating test syntax and add z-stream tag to build
+- Resolves: rhbz#1764181
+
+* Mon Oct 28 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3.1
+- Improve efficiency when closing file descriptors after a fork
+- Resolves: rhbz#1764181
+
 * Mon Aug 26 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3
 - Make pacemaker-cli require tar and bzip2
 - Resolves: rhbz#1741580
