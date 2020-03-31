@@ -13,12 +13,12 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 1.1.20
-%global specversion 5
+%global pcmkversion 1.1.21
+%global specversion 4
 
 ## Upstream commit (or git tag, such as "Pacemaker-" plus the
 ## {pcmkversion} macro for an official release) to use for this package
-%global commit 3c4c782f70ebdc9c6882859d16b7975193697640
+%global commit f14e36fd4336874705b34266c7cddbe12119106c
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -80,14 +80,9 @@
   } || %{?__transaction_systemd_inhibit:1}%{!?__transaction_systemd_inhibit:0}%{nil \
   } || %(test -f /usr/lib/os-release; test $? -ne 0; echo $?))
 
-%if 0%{?fedora} > 20 || 0%{?rhel} > 7
-%global gnutls_priorities @SYSTEM
-%else
-%if 0%{?rhel} > 6
+# RHEL: harden the default GnuTLS cipher list
 %global gnutls_priorities NORMAL:-VERS-SSL3.0:-VERS-TLS1.0:-VERS-TLS1.1:-MD5:-3DES-CBC:-ARCFOUR-128:-ARCFOUR-40
-%endif
-%endif
- 
+
 ## Upstream commit to use for nagios-agents-metadata package
 %global nagios_hash 105ab8a
 
@@ -168,7 +163,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -184,25 +179,28 @@ Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{na
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:        001-constraint-fix.patch
-Patch2:        002-null-value.patch
-Patch3:        003-fence-output.patch
-Patch4:        004-group-ordering.patch
-Patch5:        005-bug-url.patch
-Patch6:        006-fence-output-fix.patch
-Patch7:        007-security.patch
-Patch8:        008-security-log.patch
-Patch9:        009-use-after-free.patch
-Patch10:       010-fork-callback.patch
-Patch11:       011-remote.patch
-Patch12:       012-tls-priorities.patch
-Patch13:       013-guest-node.patch
-Patch14:       014-guest-node-test.patch
+Patch1:        01-rollup.patch
+Patch2:        02-regression.patch
+Patch3:        03-guest-node.patch
+Patch4:        04-guest-node-test.patch
+Patch5:        05-status-deletion.patch
+Patch6:        06-refactors.patch
 
 # patches that aren't from upstream
 Patch100:      lrmd-protocol-version.patch
 Patch101:      2.0-record-pending-behavior.patch
 Patch102:      2.0-cleanup-behavior.patch
+Patch103:      shutdown-lock-01.patch
+Patch104:      shutdown-lock-02.patch
+Patch105:      shutdown-lock-03.patch
+Patch106:      shutdown-lock-04.patch
+Patch107:      shutdown-lock-05.patch
+Patch108:      shutdown-lock-06.patch
+Patch109:      shutdown-lock-07.patch
+Patch110:      shutdown-lock-08.patch
+Patch111:      shutdown-lock-09.patch
+Patch112:      shutdown-lock-10.patch
+Patch113:      shutdown-lock-11.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 AutoReqProv:   on
@@ -216,7 +214,7 @@ Provides:      pcmk-cluster-manager
 
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 # Pacemaker targets compatibility with python 2.6+ and 3.2+
 Requires:      python >= 2.6
@@ -305,7 +303,7 @@ License:       GPLv2+ and LGPLv2+
 Summary:       Core Pacemaker libraries
 Group:         System Environment/Daemons
 Requires(pre): shadow-utils
-# RHEL: required for libpe_status API change from 7.6 to 7.7
+# sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
 Conflicts:     sbd < 1.4.0
 
 %description -n %{name}-libs
@@ -442,12 +440,14 @@ find . -exec touch \{\} \;
 
 %build
 
-export CPPFLAGS="-DRHEL7_COMPAT"
-
 # Early versions of autotools (e.g. RHEL <= 5) do not support --docdir
 export docdir=%{pcmk_docdir}
 
 export systemdunitdir=%{?_unitdir}%{!?_unitdir:no}
+
+# RHEL: enable notification-agent/notification-recipient,
+# and change concurrent-fencing default to true
+export CPPFLAGS="-DRHEL7_COMPAT -DDEFAULT_CONCURRENT_FENCING_TRUE"
 
 %if %{with hardening}
 # prefer distro-provided hardening flags in case they are defined
@@ -475,10 +475,10 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{?gnutls_priorities: --with-gnutls-priorities="%{gnutls_priorities}"} \
         --with-initdir=%{_initrddir}               \
         --localstatedir=%{_var}                    \
-        --with-bug-url=https://bugzilla.redhat.com/ \
-        --with-nagios                              \
-        --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/   \
-        --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/   \
+        --with-bug-url=https://bugzilla.redhat.com/                               \
+        --with-nagios                                                             \
+        --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/ \
+        --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/                       \
         --with-version=%{version}-%{release}
 
 %if 0%{?suse_version} >= 1200
@@ -885,15 +885,33 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
-* Mon Nov 11 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.20-5.2
-- Avoid invalid transition when guest node's host is unclean but can't be fenced
-- Resolves: rhbz#1770734
+* Thu Jan 16 2020 Ken Gaillot <kgaillot@redhat.com> - 1.1.21-4
+- Implement shutdown-lock feature
+- Resolves: rhbz#1781820
 
-* Tue Jul 23 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.20-5.1
-- Handle losing remote node while it is shutting down
-- Allow configurable GnuTLS cipher priorities and use stricter default
-- Resolves: rhbz#1732335
-- Resolves: rhbz#1733187
+* Thu Nov 7 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.21-3
+- Avoid invalid transition when guest node's host is unclean but can't be fenced
+- Resolves: rhbz#1755659
+
+* Tue Aug 27 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.21-2
+- Add latest upstream bug fixes to rebase roll-up patch
+- Resolves: rhbz#1731189
+
+* Tue Jul 30 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.21-1
+- Recover from quiesced DC disk
+- Avoid timeouts and excessive stonithd CPU usage at start-up in large clusters
+- Default serialized order constraints to symmetrical=false
+- Avoid fence loops due to incorrect Pacemaker Remote ordering
+- Default concurrent-fencing to true
+- Harden GnuTLS priorities
+- Rebase on upstream 1.1.21 final version
+- Resolves: rhbz#1596125
+- Resolves: rhbz#1625671
+- Resolves: rhbz#1672225
+- Resolves: rhbz#1704870
+- Resolves: rhbz#1710422
+- Resolves: rhbz#1727280
+- Resolves: rhbz#1731189
 
 * Fri May 24 2019 Ken Gaillot <kgaillot@redhat.com> - 1.1.20-5
 - Correct memory issue in fence agent output fix
