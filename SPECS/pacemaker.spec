@@ -5,7 +5,15 @@
 %global gname haclient
 
 ## Where to install Pacemaker documentation
+%if 0%{?suse_version} > 0
+%global pcmk_docdir %{_docdir}/%{name}-%{version}
+%else
+%if 0%{?rhel} > 7
 %global pcmk_docdir %{_docdir}/%{name}-doc
+%else
+%global pcmk_docdir %{_docdir}/%{name}
+%endif
+%endif
 
 ## GitHub entity that distributes source (for ease of using a fork)
 %global github_owner ClusterLabs
@@ -13,12 +21,12 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.2
-%global specversion 3
+%global pcmkversion 2.0.3
+%global specversion 5
 
 ## Upstream commit (or git tag, such as "Pacemaker-" plus the
 ## {pcmkversion} macro for an official release) to use for this package
-%global commit 744a30d655c9fbd66ad6e103697db0283bb90779
+%global commit 4b1f869f0f64ef0d248b6aa4781d38ecccf83318
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -78,6 +86,43 @@
 ## Base GnuTLS cipher priorities (presumably only the initial, required keyword)
 ## overridable with "rpmbuild --define 'pcmk_gnutls_priorities PRIORITY-SPEC'"
 %define gnutls_priorities %{?pcmk_gnutls_priorities}%{!?pcmk_gnutls_priorities:@SYSTEM}
+%endif
+
+%if !%{defined _rundir}
+%if 0%{?fedora} >= 15 || 0%{?rhel} >= 7 || 0%{?suse_version} >= 1200
+%define _rundir /run
+%else
+%define _rundir /var/run
+%endif
+%endif
+
+%if 0%{?fedora} > 22 || 0%{?rhel} > 7
+%global supports_recommends 1
+%endif
+
+## Different distros name certain packages differently
+## (note: corosync libraries also differ, but all provide corosync-devel)
+%if 0%{?suse_version} > 0
+%global pkgname_bzip2_devel libbz2-devel
+%global pkgname_docbook_xsl docbook-xsl-stylesheets
+%global pkgname_gnutls_devel libgnutls-devel
+%global pkgname_shadow_utils shadow
+%global pkgname_procps procps
+%global pkgname_glue_libs libglue
+%global pkgname_pcmk_libs lib%{name}3
+%global hacluster_id 90
+%else
+%global pkgname_libtool_devel libtool-ltdl-devel
+%global pkgname_libtool_devel_arch libtool-ltdl-devel%{?_isa}
+%global pkgname_bzip2_devel bzip2-devel
+%global pkgname_docbook_xsl docbook-style-xsl
+%global pkgname_gnutls_devel gnutls-devel
+%global pkgname_shadow_utils shadow-utils
+%global pkgname_procps procps-ng
+%global pkgname_publican publican
+%global pkgname_glue_libs cluster-glue-libs
+%global pkgname_pcmk_libs %{name}-libs
+%global hacluster_id 189
 %endif
 
 # Python-related definitions
@@ -195,7 +240,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -211,31 +256,46 @@ Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{na
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:        001-xmldiffs.patch
-Patch2:        002-failed-monitors.patch
-Patch3:        003-fencer-logs.patch
-Patch4:        004-concurrent-fencing.patch
-Patch5:        005-glib-priorities.patch
-Patch6:        006-bundle-fixes.patch
-Patch7:        007-fork-controld_fencing.patch
-Patch8:        008-stonith_admin-header-refactoring.patch
-Patch9:        009-improve-pacemaker_remote-handling.patch
-Patch10:       010-fix-history-handing-on-fenced-restart.patch
-Patch11:       011-crm_report.patch
-Patch12:       012-fork-close.patch
-Patch13:       013-soft-limit.patch
+Patch1:         001-status-deletion.patch
+Patch2:         002-status-deletion.patch
+Patch3:         003-return-codes.patch
+Patch4:         004-unused.patch
+Patch5:         005-shutdown-lock.patch
+Patch6:         006-shutdown-lock.patch
+Patch7:         007-shutdown-lock.patch
+Patch8:         008-shutdown-lock.patch
+Patch9:         009-shutdown-lock.patch
+Patch10:        010-shutdown-lock.patch
+Patch11:        011-shutdown-lock.patch
+Patch12:        012-shutdown-lock.patch
+Patch13:        013-shutdown-lock.patch
+Patch14:        014-shutdown-lock.patch
+Patch15:        015-shutdown-lock.patch
+Patch16:        016-shutdown-lock.patch
+Patch17:        017-shutdown-lock.patch
+Patch18:        018-shutdown-lock.patch
+Patch19:        019-shutdown-lock.patch
+Patch20:        020-shutdown-lock.patch
+Patch21:        021-shutdown-lock.patch
+Patch22:        022-shutdown-lock.patch
+Patch23:        023-curses.patch
+Patch24:        024-crm_mon-cgi.patch
+Patch25:        025-clear-attrs.patch
+
+# downstream-only commits
+#Patch100:      xxx.patch
 
 Requires:      resource-agents
-Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
+Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cluster-libs%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
 %if !%{defined _unitdir}
-Requires:      procps-ng
+Requires:      %{pkgname_procps}
 Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -248,14 +308,14 @@ BuildRequires: libqb-devel >= 0.17.0
 BuildRequires: coreutils findutils grep sed
 
 # Required for core functionality
-BuildRequires: automake autoconf gcc libtool pkgconfig libtool-ltdl-devel
+BuildRequires: automake autoconf gcc libtool pkgconfig %{?pkgname_libtool_devel}
 BuildRequires: pkgconfig(glib-2.0) >= 2.16
 BuildRequires: libxml2-devel libxslt-devel libuuid-devel
-BuildRequires: bzip2-devel
+BuildRequires: %{pkgname_bzip2_devel}
 
 # Enables optional functionality
-BuildRequires: ncurses-devel docbook-style-xsl
-BuildRequires: help2man gnutls-devel pam-devel pkgconfig(dbus-1)
+BuildRequires: ncurses-devel %{pkgname_docbook_xsl}
+BuildRequires: help2man %{pkgname_gnutls_devel} pam-devel pkgconfig(dbus-1)
 
 %if %{systemd_native}
 BuildRequires: pkgconfig(systemd)
@@ -265,16 +325,16 @@ BuildRequires: pkgconfig(systemd)
 BuildRequires: git
 
 Requires:      corosync >= 2.0.0
-BuildRequires: corosynclib-devel >= 2.0.0
+BuildRequires: corosync-devel >= 2.0.0
 
 %if %{with stonithd}
-BuildRequires: cluster-glue-libs-devel
+BuildRequires: %{pkgname_glue_libs}-devel
 %endif
 
 ## (note no avoiding effect when building through non-customized mock)
 %if !%{bleeding}
 %if %{with doc}
-BuildRequires: inkscape asciidoc publican
+BuildRequires: inkscape asciidoc %{?pkgname_publican}
 %endif
 %endif
 
@@ -305,14 +365,15 @@ Available rpmbuild rebuild options:
 License:       GPLv2+ and LGPLv2+
 Summary:       Command line tools for controlling Pacemaker clusters
 Group:         System Environment/Daemons
-Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
-%if 0%{?fedora} > 22 || 0%{?rhel} > 7
+Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
+%if 0%{?supports_recommends}
 #Recommends:    pcmk-cluster-manager = %{version}-%{release}
+# For crm_report
 Requires:      tar
 Requires:      bzip2
 %endif
 Requires:      perl-TimeDate
-Requires:      procps-ng
+Requires:      %{pkgname_procps}
 Requires:      psmisc
 Requires(post):coreutils
 
@@ -324,27 +385,27 @@ The %{name}-cli package contains command line tools that can be used
 to query and control the cluster from machines that may, or may not,
 be part of the cluster.
 
-%package libs
+%package -n %{pkgname_pcmk_libs}
 License:       GPLv2+ and LGPLv2+
 Summary:       Core Pacemaker libraries
 Group:         System Environment/Daemons
-Requires(pre): shadow-utils
+Requires(pre): %{pkgname_shadow_utils}
 Requires:      %{name}-schemas = %{version}-%{release}
 # sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
 Conflicts:     sbd < 1.4.0
 
-%description libs
+%description -n %{pkgname_pcmk_libs}
 Pacemaker is an advanced, scalable High-Availability cluster resource
 manager.
 
-The %{name}-libs package contains shared libraries needed for cluster
+The %{pkgname_pcmk_libs} package contains shared libraries needed for cluster
 nodes and those just running the CLI tools.
 
 %package cluster-libs
 License:       GPLv2+ and LGPLv2+
 Summary:       Cluster Libraries used by Pacemaker
 Group:         System Environment/Daemons
-Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
+Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 
 %description cluster-libs
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -362,11 +423,11 @@ License:       GPLv2+ and LGPLv2+ and BSD
 %endif
 Summary:       Pacemaker remote daemon for non-cluster nodes
 Group:         System Environment/Daemons
-Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
+Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
 Requires:      resource-agents
 %if !%{defined _unitdir}
-Requires:      procps-ng
+Requires:      %{pkgname_procps}
 %endif
 # -remote can be fully independent of systemd
 %{?systemd_ordering}%{!?systemd_ordering:%{?systemd_requires}}
@@ -381,23 +442,23 @@ The %{name}-remote package contains the Pacemaker Remote daemon
 which is capable of extending pacemaker functionality to remote
 nodes not running the full corosync/cluster stack.
 
-%package libs-devel
+%package -n %{pkgname_pcmk_libs}-devel
 License:       GPLv2+ and LGPLv2+
 Summary:       Pacemaker development package
 Group:         Development/Libraries
-Requires:      %{name}-libs%{?_isa} = %{version}-%{release}
+Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cluster-libs%{?_isa} = %{version}-%{release}
-Requires:      libuuid-devel%{?_isa} libtool-ltdl-devel%{?_isa}
+Requires:      libuuid-devel%{?_isa} %{?pkgname_libtool_devel_arch}
 Requires:      libxml2-devel%{?_isa} libxslt-devel%{?_isa}
-Requires:      bzip2-devel%{?_isa} glib2-devel%{?_isa}
+Requires:      %{pkgname_bzip2_devel}%{?_isa} glib2-devel%{?_isa}
 Requires:      libqb-devel%{?_isa}
-Requires:      corosynclib-devel%{?_isa} >= 2.0.0
+Requires:      corosync-devel >= 2.0.0
 
-%description libs-devel
+%description -n %{pkgname_pcmk_libs}-devel
 Pacemaker is an advanced, scalable High-Availability cluster resource
 manager.
 
-The %{name}-libs-devel package contains headers and shared libraries
+The %{pkgname_pcmk_libs}-devel package contains headers and shared libraries
 for developing tools for Pacemaker.
 
 %package       cts
@@ -405,8 +466,9 @@ License:       GPLv2+ and LGPLv2+
 Summary:       Test framework for cluster-related technologies like Pacemaker
 Group:         System Environment/Daemons
 Requires:      %{python_path}
-Requires:      %{name}-libs = %{version}-%{release}
-Requires:      procps-ng
+Requires:      %{pkgname_pcmk_libs} = %{version}-%{release}
+Requires:      %{name}-cli = %{version}-%{release}
+Requires:      %{pkgname_procps}
 Requires:      psmisc
 BuildArch:     noarch
 
@@ -478,7 +540,7 @@ monitor resources.
 # Early versions of autotools (e.g. RHEL <= 5) do not support --docdir
 export docdir=%{pcmk_docdir}
 
-export systemdunitdir=%{?_unitdir}%{!?_unitdir:no}
+export systemdsystemunitdir=%{?_unitdir}%{!?_unitdir:no}
 
 # RHEL changes pacemaker's concurrent-fencing default to true
 export CPPFLAGS="-DDEFAULT_CONCURRENT_FENCING_TRUE"
@@ -506,8 +568,9 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{!?with_doc:          --with-brand=}                                   \
         %{?gnutls_priorities:  --with-gnutls-priorities="%{gnutls_priorities}"} \
         --with-initdir=%{_initrddir}                                            \
+        --with-runstatedir=%{_rundir}                                           \
         --localstatedir=%{_var}                                                 \
-        --with-bug-url=https://bugzilla.redhat.com/                             \
+        --with-bug-url=https://bugzilla.redhat.com/                               \
         --with-nagios                                                             \
         --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/ \
         --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/                       \
@@ -519,7 +582,7 @@ sed -i 's|^hardcode_libdir_flag_spec=.*|hardcode_libdir_flag_spec=""|g' libtool
 sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 %endif
 
-make %{_smp_mflags} V=1 all
+make %{_smp_mflags} V=1
 
 %check
 { cts/cts-scheduler --run load-stopped-loop \
@@ -695,17 +758,17 @@ fi
 %systemd_postun_with_restart crm_mon.service
 %endif
 
-%pre libs
-getent group %{gname} >/dev/null || groupadd -r %{gname} -g 189
-getent passwd %{uname} >/dev/null || useradd -r -g %{gname} -u 189 -s /sbin/nologin -c "cluster user" %{uname}
+%pre -n %{pkgname_pcmk_libs}
+getent group %{gname} >/dev/null || groupadd -r %{gname} -g %{hacluster_id}
+getent passwd %{uname} >/dev/null || useradd -r -g %{gname} -u %{hacluster_id} -s /sbin/nologin -c "cluster user" %{uname}
 exit 0
 
 %if %{defined ldconfig_scriptlets}
 %ldconfig_scriptlets libs
 %ldconfig_scriptlets cluster-libs
 %else
-%post libs -p /sbin/ldconfig
-%postun libs -p /sbin/ldconfig
+%post -n %{pkgname_pcmk_libs} -p /sbin/ldconfig
+%postun -n %{pkgname_pcmk_libs} -p /sbin/ldconfig
 
 %post cluster-libs -p /sbin/ldconfig
 %postun cluster-libs -p /sbin/ldconfig
@@ -825,7 +888,7 @@ exit 0
 %dir %attr (770, %{uname}, %{gname}) %{_var}/log/pacemaker
 %dir %attr (770, %{uname}, %{gname}) %{_var}/log/pacemaker/bundles
 
-%files libs
+%files -n %{pkgname_pcmk_libs}
 %{_libdir}/libcib.so.*
 %{_libdir}/liblrmd.so.*
 %{_libdir}/libcrmservice.so.*
@@ -880,7 +943,7 @@ exit 0
 %doc COPYING
 %doc ChangeLog
 
-%files libs-devel
+%files -n %{pkgname_pcmk_libs}-devel
 %{_includedir}/pacemaker
 %{_libdir}/*.so
 %if %{with coverage}
@@ -897,6 +960,7 @@ exit 0
 %{_datadir}/pacemaker/*.rng
 %{_datadir}/pacemaker/*.xsl
 %{_datadir}/pacemaker/api
+%{_datadir}/pkgconfig/pacemaker-schemas.pc
 
 %files nagios-plugins-metadata
 %dir %{_datadir}/pacemaker/nagios/plugins-metadata
@@ -904,13 +968,37 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
-* Mon Oct 28 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3.2
-- Correct gating test syntax and add z-stream tag to build
-- Resolves: rhbz#1764181
+* Mon Jan 27 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-5
+- Clear leaving node's attributes if there is no DC
+- Resolves: rhbz1791841
 
-* Mon Oct 28 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3.1
-- Improve efficiency when closing file descriptors after a fork
-- Resolves: rhbz#1764181
+* Thu Jan 16 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-4
+- Implement shutdown-lock feature
+- Resolves: rhbz1712584
+
+* Wed Nov 27 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-3
+- Rebase on Pacemaker-2.0.3 final release
+- Resolves: rhbz1752538
+
+* Wed Nov 13 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-2
+- Rebase on Pacemaker-2.0.3-rc3
+- Resolves: rhbz1752538
+
+* Thu Oct 31 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-1
+- Rebase on Pacemaker-2.0.3-rc2
+- Parse crm_mon --fence-history option correctly
+- Put timeout on controller waiting for scheduler response
+- Offer Pacemaker Remote option for bind address
+- Calculate cluster recheck interval dynamically
+- Clarify crm_resource help text
+- Reduce system calls after forking a child process
+- Resolves: rhbz1699978
+- Resolves: rhbz1725236
+- Resolves: rhbz1743377
+- Resolves: rhbz1747553
+- Resolves: rhbz1748805
+- Resolves: rhbz1752538
+- Resolves: rhbz1762025
 
 * Mon Aug 26 2019 Ken Gaillot <kgaillot@redhat.com> - 2.0.2-3
 - Make pacemaker-cli require tar and bzip2
