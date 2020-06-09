@@ -240,7 +240,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -281,6 +281,7 @@ Patch22:        022-shutdown-lock.patch
 Patch23:        023-curses.patch
 Patch24:        024-crm_mon-cgi.patch
 Patch25:        025-clear-attrs.patch
+Patch26:        026-initialize-var.patch
 
 # downstream-only commits
 #Patch100:      xxx.patch
@@ -295,7 +296,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -968,6 +969,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed May 13 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-5.1
+- Fix regression when running "crm_node -n" on remote nodes
+- Resolves: rhbz1833384
+
 * Mon Jan 27 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-5
 - Clear leaving node's attributes if there is no DC
 - Resolves: rhbz1791841
