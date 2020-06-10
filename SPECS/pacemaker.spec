@@ -296,7 +296,7 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
