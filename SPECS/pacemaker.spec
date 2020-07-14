@@ -1,4 +1,5 @@
-# Globals and defines to control package behavior (configure these as desired)
+# User-configurable globals and defines to control package behavior
+# (these should not test {with X} values, which are declared later)
 
 ## User and group to use for nonprivileged services
 %global uname hacluster
@@ -21,12 +22,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.3
-%global specversion 5
+%global pcmkversion 2.0.4
+%global specversion 3
 
-## Upstream commit (or git tag, such as "Pacemaker-" plus the
-## {pcmkversion} macro for an official release) to use for this package
-%global commit 4b1f869f0f64ef0d248b6aa4781d38ecccf83318
+## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
+%global commit 2deceaa3ae1fbadd844f5c5b47fd33129fa2c227
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -39,24 +39,58 @@
 %global nagios_hash 105ab8a
 
 
+# Define conditionals so that "rpmbuild --with <feature>" and
+# "rpmbuild --without <feature>" can enable and disable specific features
+
+## Add option to enable support for stonith/external fencing agents
+%bcond_with stonithd
+
+## Add option to disable support for storing sensitive information outside CIB
+%bcond_without cibsecrets
+
+## Add option to create binaries suitable for use with profiling tools
+%bcond_with profiling
+
+## Add option to create binaries with coverage analysis
+%bcond_with coverage
+
+## Add option to generate documentation (requires Publican, Asciidoc and Inkscape)
+%bcond_with doc
+
+## Add option to prefix package version with "0."
+## (so later "official" packages will be considered updates)
+%bcond_with pre_release
+
+## Add option to ship Upstart job files
+%bcond_with upstart_job
+
+## Add option to turn off hardening of libraries and daemon executables
+%bcond_without hardening
+
+## Add option to disable links for legacy daemon names
+%bcond_without legacy_links
+
+
 # Define globals for convenient use later
 
 ## Workaround to use parentheses in other globals
 %global lparen (
 %global rparen )
 
-## Short version of git commit
-%define shortcommit %(c=%{commit}; case ${c} in
-                      Pacemaker-*%{rparen} echo ${c:10};;
-                      *%{rparen} echo ${c:0:%{commit_abbrev}};; esac)
+## Whether this is a tagged release (final or release candidate)
+%define tag_release %(c=%{commit}; case ${c} in Pacemaker-*%{rparen} echo 1 ;;
+                      *%{rparen} echo 0 ;; esac)
 
-## Whether this is a tagged release
-%define tag_release %([ %{commit} != Pacemaker-%{shortcommit} ]; echo $?)
-
-## Whether this is a release candidate (in case of a tagged release)
-%define pre_release %([ "%{tag_release}" -eq 0 ] || {
-                      case "%{shortcommit}" in *-rc[[:digit:]]*%{rparen} false;;
-                      esac; }; echo $?)
+## Portion of export/dist tarball name after "pacemaker-", and release version
+%if 0%{tag_release}
+%define archive_version %(c=%{commit}; echo ${c:10})
+%define archive_github_url %{commit}#/%{name}-%{archive_version}.tar.gz
+%else
+%define archive_version %(c=%{commit}; echo ${c:0:%{commit_abbrev}})
+%define archive_github_url %{archive_version}#/%{name}-%{archive_version}.tar.gz
+%endif
+# RHEL always uses a simple release number
+%define pcmk_release %{specversion}
 
 ## Heuristic used to infer bleeding-edge deployments that are
 ## less likely to have working versions of the documentation tools
@@ -181,35 +215,6 @@
 %endif
 
 
-# Define conditionals so that "rpmbuild --with <feature>" and
-# "rpmbuild --without <feature>" can enable and disable specific features
-
-## Add option to enable support for stonith/external fencing agents
-%bcond_with stonithd
-
-## Add option to create binaries suitable for use with profiling tools
-%bcond_with profiling
-
-## Add option to create binaries with coverage analysis
-%bcond_with coverage
-
-## Add option to generate documentation (requires Publican, Asciidoc and Inkscape)
-%bcond_with doc
-
-## Add option to prefix package version with "0."
-## (so later "official" packages will be considered updates)
-%bcond_with pre_release
-
-## Add option to ship Upstart job files
-%bcond_with upstart_job
-
-## Add option to turn off hardening of libraries and daemon executables
-%bcond_without hardening
-
-## Add option to disable links for legacy daemon names
-%bcond_without legacy_links
-
-
 # Keep sane profiling data if requested
 %if %{with profiling}
 
@@ -218,24 +223,6 @@
 
 %endif
 
-
-# Define the release version
-# (do not look at externally enforced pre-release flag for tagged releases
-# as only -rc tags, captured with the second condition, implies that then)
-%if (!%{tag_release} && %{with pre_release}) || 0%{pre_release}
-%if 0%{pre_release}
-%define pcmk_release 0.%{specversion}.%(s=%{shortcommit}; echo ${s: -3})
-%else
-%define pcmk_release 0.%{specversion}.%{shortcommit}.git
-%endif
-%else
-%if 0%{tag_release}
-%define pcmk_release %{specversion}
-%else
-# Never use the short commit in a RHEL release number
-%define pcmk_release %{specversion}
-%endif
-%endif
 
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
@@ -250,37 +237,23 @@ License:       GPLv2+ and LGPLv2+ and BSD
 Url:           http://www.clusterlabs.org
 Group:         System Environment/Daemons
 
-# Hint: use "spectool -s 0 pacemaker.spec" (rpmdevtools) to check the final URL:
-# https://github.com/ClusterLabs/pacemaker/archive/e91769e5a39f5cb2f7b097d3c612368f0530535e/pacemaker-e91769e.tar.gz
-Source0:       https://github.com/%{github_owner}/%{name}/archive/%{commit}/%{name}-%{shortcommit}.tar.gz
+# Example: https://codeload.github.com/ClusterLabs/pacemaker/tar.gz/e91769e
+# will download pacemaker-e91769e.tar.gz
+#
+# The ending part starting with '#' is ignored by github but necessary for
+# rpmbuild to know what the tar archive name is. (The downloaded file will be
+# named correctly only for commit IDs, not tagged releases.)
+#
+# You can use "spectool -s 0 pacemaker.spec" (rpmdevtools) to show final URL.
+Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{archive_github_url}
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:         001-status-deletion.patch
-Patch2:         002-status-deletion.patch
-Patch3:         003-return-codes.patch
-Patch4:         004-unused.patch
-Patch5:         005-shutdown-lock.patch
-Patch6:         006-shutdown-lock.patch
-Patch7:         007-shutdown-lock.patch
-Patch8:         008-shutdown-lock.patch
-Patch9:         009-shutdown-lock.patch
-Patch10:        010-shutdown-lock.patch
-Patch11:        011-shutdown-lock.patch
-Patch12:        012-shutdown-lock.patch
-Patch13:        013-shutdown-lock.patch
-Patch14:        014-shutdown-lock.patch
-Patch15:        015-shutdown-lock.patch
-Patch16:        016-shutdown-lock.patch
-Patch17:        017-shutdown-lock.patch
-Patch18:        018-shutdown-lock.patch
-Patch19:        019-shutdown-lock.patch
-Patch20:        020-shutdown-lock.patch
-Patch21:        021-shutdown-lock.patch
-Patch22:        022-shutdown-lock.patch
-Patch23:        023-curses.patch
-Patch24:        024-crm_mon-cgi.patch
-Patch25:        025-clear-attrs.patch
+Patch1:         001-rules.patch
+Patch2:         002-demote.patch
+Patch3:         003-trace.patch
+Patch4:         004-test.patch
+Patch5:         005-sysconfig.patch
 
 # downstream-only commits
 #Patch100:      xxx.patch
@@ -295,7 +268,11 @@ Requires:      psmisc
 %endif
 %{?systemd_requires}
 
+%if %{defined centos}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+%else
 ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
+%endif
 
 Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
@@ -359,7 +336,8 @@ when related resources fail and can be configured to periodically check
 resource health.
 
 Available rpmbuild rebuild options:
-  --with(out) : coverage doc stonithd hardening pre_release profiling
+  --with(out) : cibsecrets coverage doc stonithd hardening pre_release
+                profiling
 
 %package cli
 License:       GPLv2+ and LGPLv2+
@@ -533,7 +511,7 @@ The metadata files required for Pacemaker to execute the nagios plugin
 monitor resources.
 
 %prep
-%autosetup -a 1 -n %{name}-%{commit} -S git_am -p 1
+%autosetup -a 1 -n %{name}-%{archive_version} -S git_am -p 1
 
 %build
 
@@ -565,6 +543,7 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{!?with_legacy_links: --disable-legacy-links}                          \
         %{?with_profiling:     --with-profiling}                                \
         %{?with_coverage:      --with-coverage}                                 \
+        %{?with_cibsecrets:    --with-cibsecrets}                               \
         %{!?with_doc:          --with-brand=}                                   \
         %{?gnutls_priorities:  --with-gnutls-priorities="%{gnutls_priorities}"} \
         --with-initdir=%{_initrddir}                                            \
@@ -585,6 +564,7 @@ sed -i 's|^runpath_var=LD_RUN_PATH|runpath_var=DIE_RPATH_DIE|g' libtool
 make %{_smp_mflags} V=1
 
 %check
+make %{_smp_mflags} check
 { cts/cts-scheduler --run load-stopped-loop \
   && cts/cts-cli \
   && touch .CHECKED
@@ -764,7 +744,7 @@ getent passwd %{uname} >/dev/null || useradd -r -g %{gname} -u %{hacluster_id} -
 exit 0
 
 %if %{defined ldconfig_scriptlets}
-%ldconfig_scriptlets libs
+%ldconfig_scriptlets -n %{pkgname_pcmk_libs}
 %ldconfig_scriptlets cluster-libs
 %else
 %post -n %{pkgname_pcmk_libs} -p /sbin/ldconfig
@@ -837,6 +817,9 @@ exit 0
 
 %{_sbindir}/attrd_updater
 %{_sbindir}/cibadmin
+%if %{with cibsecrets}
+%{_sbindir}/cibsecret
+%endif
 %{_sbindir}/crm_diff
 %{_sbindir}/crm_error
 %{_sbindir}/crm_failcount
@@ -968,6 +951,43 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Thu Jun 25 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-3
+- Allow resource and operation defaults per resource or operation type
+- Rebase on upstream 2.0.4 final release
+- Support on-fail="demote" and no-quorum-policy="demote" options
+- Remove incorrect comment from sysconfig file
+- Resolves: rhbz1628701
+- Resolves: rhbz1828488
+- Resolves: rhbz1837747
+- Resolves: rhbz1848789
+
+* Wed Jun 10 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-2
+- Improve cibsecret help and clean up code per static analysis
+- Resolves: rhbz1793860
+
+* Mon Jun 8 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-1
+- Clear leaving node's attributes if there is no DC
+- Add crm_mon --node option to limit display to particular node or tagged nodes
+- Add crm_mon --include/--exclude options to select what sections are shown
+- priority-fencing-delay option bases delay on where resources are active
+- Pending DC fencing gets 'stuck' in status display
+- crm_rule can now check rule expiration when "years" is specified
+- crm_mon now formats error messages better
+- Support for CIB secrets is enabled
+- Rebase on latest upstream Pacemaker release
+- Fix regression introduced in 8.2 so crm_node -n works on remote nodes
+- Avoid infinite loop when topology is removed while unfencing is in progress
+- Resolves: rhbz1300604
+- Resolves: rhbz1363907
+- Resolves: rhbz1784601
+- Resolves: rhbz1787751
+- Resolves: rhbz1790591
+- Resolves: rhbz1793653
+- Resolves: rhbz1793860
+- Resolves: rhbz1828488
+- Resolves: rhbz1830535
+- Resolves: rhbz1831775
+
 * Mon Jan 27 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.3-5
 - Clear leaving node's attributes if there is no DC
 - Resolves: rhbz1791841
