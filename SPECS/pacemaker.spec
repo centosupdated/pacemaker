@@ -23,7 +23,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.4
-%global specversion 3
+%global specversion 5
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 2deceaa3ae1fbadd844f5c5b47fd33129fa2c227
@@ -254,6 +254,15 @@ Patch2:         002-demote.patch
 Patch3:         003-trace.patch
 Patch4:         004-test.patch
 Patch5:         005-sysconfig.patch
+Patch6:         006-ipc_refactor.patch
+Patch7:         007-ipc_model.patch
+Patch8:         008-crm_node.patch
+Patch9:         009-timeout-log.patch
+Patch10:        010-crm_mon.patch
+Patch11:        011-cts.patch
+Patch12:        012-ipc_fix.patch
+Patch13:        013-pacemakerd.patch
+Patch14:        014-sbd.patch
 
 # downstream-only commits
 #Patch100:      xxx.patch
@@ -951,6 +960,18 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Jul 24 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-5
+- Synchronize start-up and shutdown with SBD
+- Resolves: rhbz1718324
+
+* Wed Jul 22 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-4
+- Allow crm_node -l/-p options to work from Pacemaker Remote nodes
+- Correct action timeout value listed in log message
+- Fix regression in crm_mon --daemonize with HTML output
+- Resolves: rhbz1796824
+- Resolves: rhbz1856035
+- Resolves: rhbz1857728
+
 * Thu Jun 25 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-3
 - Allow resource and operation defaults per resource or operation type
 - Rebase on upstream 2.0.4 final release
