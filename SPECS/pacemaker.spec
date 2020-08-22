@@ -23,7 +23,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.4
-%global specversion 5
+%global specversion 6
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 2deceaa3ae1fbadd844f5c5b47fd33129fa2c227
@@ -263,6 +263,7 @@ Patch11:        011-cts.patch
 Patch12:        012-ipc_fix.patch
 Patch13:        013-pacemakerd.patch
 Patch14:        014-sbd.patch
+Patch15:        015-cibsecret.patch
 
 # downstream-only commits
 #Patch100:      xxx.patch
@@ -960,6 +961,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Thu Aug 20 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-6
+- Fix cibsecret bug when node name is different from hostname
+- Resolves: rhbz1870873
+
 * Fri Jul 24 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-5
 - Synchronize start-up and shutdown with SBD
 - Resolves: rhbz1718324
