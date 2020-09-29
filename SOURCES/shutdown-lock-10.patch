@@ -30,9 +30,9 @@ index fc908e8..64b9a50 100644
   * This source code is licensed under the GNU Lesser General Public License
   * version 2.1 or later (LGPLv2.1+) WITHOUT ANY WARRANTY.
 @@ -366,4 +368,7 @@ void pe__free_param_checks(pe_working_set_t *data_set);
- void pe__free_param_checks(pe_working_set_t *data_set);
- 
  bool pe__shutdown_requested(pe_node_t *node);
+ bool pe__resource_is_disabled(pe_resource_t *rsc);
+ 
 +pe_action_t *pe__clear_resource_history(pe_resource_t *rsc, pe_node_t *node,
 +                                        pe_working_set_t *data_set);
 +
@@ -98,7 +98,7 @@ index c336e37..84d3399 100644
              pe_clear_action_bit(action, pe_action_runnable);
              do_crm_log(warn_level, "Action %s on %s is unrunnable (offline)",
 @@ -581,7 +587,8 @@ custom_action(resource_t * rsc, char *key, const char *task,
-                 pe_fence_node(data_set, action->node, "resource actions are unrunnable");
+                 pe_fence_node(data_set, action->node, "resource actions are unrunnable", FALSE);
              }
  
 -        } else if (action->node->details->pending) {
@@ -116,9 +116,9 @@ index c336e37..84d3399 100644
      }
  
      return value;
-@@ -2566,3 +2575,24 @@ pe__shutdown_requested(pe_node_t *node)
- 
-     return shutdown && strcmp(shutdown, "0");
+@@ -2566,3 +2575,24 @@ pe__resource_is_disabled(pe_resource_t *rsc)
+     }
+     return false;
  }
 +
 +/*!

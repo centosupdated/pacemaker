@@ -123,8 +123,8 @@ index 30d29e1..09f9e51 100644
 +}
 +
  /*
-  * Count how many valid nodes we have (so we know the maximum number of
-  *  colors we can resolve).
+  * \internal
+  * \brief Stage 2 of cluster status: apply node-specific criteria
 @@ -1020,6 +1100,12 @@ stage2(pe_working_set_t * data_set)
  {
      GListPtr gIter = NULL;
@@ -135,9 +135,9 @@ index 30d29e1..09f9e51 100644
 +        }
 +    }
 +
-     for (gIter = data_set->nodes; gIter != NULL; gIter = gIter->next) {
-         node_t *node = (node_t *) gIter->data;
- 
+     if (is_not_set(data_set->flags, pe_flag_no_compat)) {
+         // @COMPAT API backward compatibility
+         for (gIter = data_set->nodes; gIter != NULL; gIter = gIter->next) {
 -- 
 1.8.3.1
 

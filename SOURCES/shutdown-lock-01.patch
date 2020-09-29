@@ -37,9 +37,9 @@ index de99959..50fdf45 100644
   * This program is free software; you can redistribute it and/or
   * modify it under the terms of the GNU Lesser General Public
 @@ -378,6 +380,8 @@
- #  define XML_CONFIG_ATTR_FORCE_QUIT	"shutdown-escalation"
  #  define XML_CONFIG_ATTR_RECHECK	"cluster-recheck-interval"
  #  define XML_CONFIG_ATTR_FENCE_REACTION	"fence-reaction"
+ #  define XML_CONFIG_ATTR_PRIORITY_FENCING_DELAY "priority-fencing-delay"
 +#  define XML_CONFIG_ATTR_SHUTDOWN_LOCK         "shutdown-lock"
 +#  define XML_CONFIG_ATTR_SHUTDOWN_LOCK_LIMIT   "shutdown-lock-limit"
  
@@ -57,14 +57,14 @@ index 415f60e..c6d4bdb 100644
  
  #  define pe_flag_startup_probes        0x00010000ULL
  #  define pe_flag_have_status           0x00020000ULL
-@@ -148,6 +149,7 @@ typedef struct pe_working_set_s {
+@@ -147,6 +148,7 @@ typedef struct pe_working_set_s {
  
      GList *param_check; // History entries that need to be checked
      GList *stop_needed; // Containers that need stop actions
 +    guint shutdown_lock;// How long (seconds) to lock resources to shutdown node
+     int ninstances;     // Total number of resource instances
+     int priority_fencing_delay; // Priority fencing delay
  } pe_working_set_t;
- 
- enum pe_check_parameters {
 diff --git a/lib/pengine/common.c b/lib/pengine/common.c
 index e82434a..fc976d3 100644
 --- a/lib/pengine/common.c
