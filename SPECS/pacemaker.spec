@@ -22,11 +22,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.4
-%global specversion 6
+%global pcmkversion 2.0.5
+%global specversion 2
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit 2deceaa3ae1fbadd844f5c5b47fd33129fa2c227
+%global commit 31aa4f551559cea7c4341c5bf3907a4ca5ba3897
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -214,7 +214,6 @@
 }
 %endif
 
-
 # Keep sane profiling data if requested
 %if %{with profiling}
 
@@ -234,7 +233,7 @@ License:       GPLv2+ and LGPLv2+
 # initscript is Revised BSD
 License:       GPLv2+ and LGPLv2+ and BSD
 %endif
-Url:           http://www.clusterlabs.org
+Url:           https://www.clusterlabs.org/
 Group:         System Environment/Daemons
 
 # Example: https://codeload.github.com/ClusterLabs/pacemaker/tar.gz/e91769e
@@ -249,21 +248,7 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:         001-rules.patch
-Patch2:         002-demote.patch
-Patch3:         003-trace.patch
-Patch4:         004-test.patch
-Patch5:         005-sysconfig.patch
-Patch6:         006-ipc_refactor.patch
-Patch7:         007-ipc_model.patch
-Patch8:         008-crm_node.patch
-Patch9:         009-timeout-log.patch
-Patch10:        010-crm_mon.patch
-Patch11:        011-cts.patch
-Patch12:        012-ipc_fix.patch
-Patch13:        013-pacemakerd.patch
-Patch14:        014-sbd.patch
-Patch15:        015-cibsecret.patch
+#Patch1:         001-xxx.patch
 
 # downstream-only commits
 #Patch100:      xxx.patch
@@ -524,9 +509,6 @@ monitor resources.
 %autosetup -a 1 -n %{name}-%{archive_version} -S git_am -p 1
 
 %build
-
-# Early versions of autotools (e.g. RHEL <= 5) do not support --docdir
-export docdir=%{pcmk_docdir}
 
 export systemdsystemunitdir=%{?_unitdir}%{!?_unitdir:no}
 
@@ -961,6 +943,34 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Oct 28 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-2
+- Rebase on upstream 2.0.5-rc2 release
+- Prevent ACL bypass (CVE-2020-25654)
+- Resolves: rhbz1885645
+- Resolves: rhbz1889582
+
+* Tue Oct 20 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-1
+- crm_mon --resource option to filter output by resource
+- Avoid filling /dev/shm after frequent corosync errors
+- Allow configurable permissions for log files
+- Ensure ACL write permission always supersedes read
+- Use fence device monitor timeout for starts and probes
+- Allow type="integer" in rule expressions
+- Avoid error messages when running crm_node inside bundles
+- Avoid situation where promotion is not scheduled until next transition
+- crm_mon should show more clearly when an entire group is disabled
+- Rebase on upstream 2.0.5-rc1 release
+- Resolves: rhbz1300597
+- Resolves: rhbz1614166
+- Resolves: rhbz1647136
+- Resolves: rhbz1833173
+- Resolves: rhbz1856015
+- Resolves: rhbz1866573
+- Resolves: rhbz1874391
+- Resolves: rhbz1835717
+- Resolves: rhbz1748139
+- Resolves: rhbz1885645
+
 * Thu Aug 20 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-6
 - Fix cibsecret bug when node name is different from hostname
 - Resolves: rhbz1870873
