@@ -23,10 +23,10 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.5
-%global specversion 2
+%global specversion 4
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit 31aa4f551559cea7c4341c5bf3907a4ca5ba3897
+%global commit ba59be71228fed04f78ab374dfac748d314d0e89
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -251,7 +251,7 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 #Patch1:         001-xxx.patch
 
 # downstream-only commits
-#Patch100:      xxx.patch
+Patch100:      100-default-to-syncing-with-sbd.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -365,7 +365,10 @@ Group:         System Environment/Daemons
 Requires(pre): %{pkgname_shadow_utils}
 Requires:      %{name}-schemas = %{version}-%{release}
 # sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
-Conflicts:     sbd < 1.4.0
+# sbd 1.4.2+ supports startup/shutdown handshake via pacemakerd-api
+#            and handshake defaults to enabled with rhel-builds
+#            applying 100-default-to-syncing-with-sbd.patch
+Conflicts:     sbd < 1.4.2
 
 %description -n %{pkgname_pcmk_libs}
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -943,6 +946,16 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Dec 2 2020 Klaus Wenninger <kwenning@redhat.com> - 2.0.5-4
+- Rebase on upstream 2.0.5 release
+- Make waiting to be pinged by sbd via pacemakerd-api the default
+- Resolves: rhbz1885645
+- Resolves: rhbz1873138
+
+* Wed Nov 18 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-3
+- Rebase on upstream 2.0.5-rc3 release
+- Resolves: rhbz1885645
+
 * Wed Oct 28 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-2
 - Rebase on upstream 2.0.5-rc2 release
 - Prevent ACL bypass (CVE-2020-25654)
