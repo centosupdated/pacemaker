@@ -188,7 +188,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -210,7 +210,7 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-#Patch1:        01-xxx.patch
+Patch1:        01-CVE-2020-25654.patch
 
 # patches that aren't from upstream (or at least not the 1.1 branch)
 Patch100:      lrmd-protocol-version.patch
@@ -242,7 +242,7 @@ Provides:      pcmk-cluster-manager
 
 %{?systemd_requires}
 
-ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
+ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
 
 # Pacemaker targets compatibility with python 2.6+ and 3.2+
 Requires:      python >= 2.6
@@ -915,6 +915,10 @@ exit 0
 %attr(0644,root,root) %{_datadir}/pacemaker/nagios/plugins-metadata/*
 
 %changelog
+* Thu Oct 29 2020 Ken Gaillot <kgaillot@redhat.com> - 1.1.23-1.1
+- Prevent ACL bypass (CVE-2020-25654)
+- Resolves: rhbz#1892140
+
 * Wed May 27 2020 Ken Gaillot <kgaillot@redhat.com> - 1.1.23-1
 - Improve help for clean-up option
 - Avoid pending DC fencing getting "stuck" in status display
