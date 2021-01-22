@@ -23,7 +23,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.5
-%global specversion 4
+%global specversion 5
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ba59be71228fed04f78ab374dfac748d314d0e89
@@ -248,7 +248,32 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-#Patch1:         001-xxx.patch
+Patch1: 001-feature-set.patch
+Patch2: 002-feature-set.patch
+Patch3: 003-feature-set.patch
+Patch4: 004-feature-set.patch
+Patch5: 005-feature-set.patch
+Patch6: 006-digests.patch
+Patch7: 007-feature-set.patch
+Patch8: 008-digests.patch
+Patch9: 009-digests.patch
+Patch10: 010-feature-set.patch
+Patch11: 011-feature-set.patch
+Patch12: 012-feature-set.patch
+Patch13: 013-feature-set.patch
+Patch14: 014-feature-set.patch
+Patch15: 015-feature-set.patch
+Patch16: 016-feature-set.patch
+Patch17: 017-feature-set.patch
+Patch18: 018-rhbz1907726.patch
+Patch19: 019-rhbz1371576.patch
+Patch20: 020-rhbz1872376.patch
+Patch21: 021-rhbz1872376.patch
+Patch22: 022-rhbz1872376.patch
+Patch23: 023-rhbz1872376.patch
+Patch24: 024-rhbz1371576.patch
+Patch25: 025-feature-set.patch
+Patch26: 026-tests.patch
 
 # downstream-only commits
 Patch100:      100-default-to-syncing-with-sbd.patch
@@ -946,6 +971,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Thu Jan 14 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-5
+- Allow non-critical resources that stop rather than make another resource move
+- Support crm_resource --digests option for showing operation digests
+- Clean-up of all resources should work from remote nodes
+- Resolves: rhbz1371576
+- Resolves: rhbz1872376
+- Resolves: rhbz1907726
+
 * Wed Dec 2 2020 Klaus Wenninger <kwenning@redhat.com> - 2.0.5-4
 - Rebase on upstream 2.0.5 release
 - Make waiting to be pinged by sbd via pacemakerd-api the default
