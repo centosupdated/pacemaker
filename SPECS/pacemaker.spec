@@ -23,7 +23,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.5
-%global specversion 6
+%global specversion 7
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ba59be71228fed04f78ab374dfac748d314d0e89
@@ -283,6 +283,7 @@ Patch32: 032-rhbz1898457.patch
 Patch33: 033-cibsecret.patch
 Patch34: 034-crm_mon.patch
 Patch35: 035-crm_mon.patch
+Patch36: 036-crm_resource.patch
 
 # downstream-only commits
 Patch100:      100-default-to-syncing-with-sbd.patch
@@ -980,6 +981,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Feb 12 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-7
+- Do not introduce regression in crm_resource --locate
+- Resolves: rhbz1925681
+
 * Wed Feb 3 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-6
 - crm_mon --daemonize should reconnect if cluster restarts
 - crm_mon should show more informative messages when cluster is starting
