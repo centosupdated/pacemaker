@@ -23,7 +23,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.0.5
-%global specversion 7
+%global specversion 8
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ba59be71228fed04f78ab374dfac748d314d0e89
@@ -284,6 +284,8 @@ Patch33: 033-cibsecret.patch
 Patch34: 034-crm_mon.patch
 Patch35: 035-crm_mon.patch
 Patch36: 036-crm_resource.patch
+Patch37: 037-scheduler.patch
+Patch38: 038-feature-set.patch
 
 # downstream-only commits
 Patch100:      100-default-to-syncing-with-sbd.patch
@@ -981,6 +983,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Feb 15 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-8
+- Route cancellations through correct node when remote connectin is moving
+- Resolves: rhbz1928762
+
 * Fri Feb 12 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-7
 - Do not introduce regression in crm_resource --locate
 - Resolves: rhbz1925681
