@@ -22,11 +22,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.4
-%global specversion 3
+%global pcmkversion 2.0.5
+%global specversion 8
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit 2deceaa3ae1fbadd844f5c5b47fd33129fa2c227
+%global commit ba59be71228fed04f78ab374dfac748d314d0e89
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
@@ -214,7 +214,6 @@
 }
 %endif
 
-
 # Keep sane profiling data if requested
 %if %{with profiling}
 
@@ -234,7 +233,7 @@ License:       GPLv2+ and LGPLv2+
 # initscript is Revised BSD
 License:       GPLv2+ and LGPLv2+ and BSD
 %endif
-Url:           http://www.clusterlabs.org
+Url:           https://www.clusterlabs.org/
 Group:         System Environment/Daemons
 
 # Example: https://codeload.github.com/ClusterLabs/pacemaker/tar.gz/e91769e
@@ -249,14 +248,47 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:         001-rules.patch
-Patch2:         002-demote.patch
-Patch3:         003-trace.patch
-Patch4:         004-test.patch
-Patch5:         005-sysconfig.patch
+Patch1: 001-feature-set.patch
+Patch2: 002-feature-set.patch
+Patch3: 003-feature-set.patch
+Patch4: 004-feature-set.patch
+Patch5: 005-feature-set.patch
+Patch6: 006-digests.patch
+Patch7: 007-feature-set.patch
+Patch8: 008-digests.patch
+Patch9: 009-digests.patch
+Patch10: 010-feature-set.patch
+Patch11: 011-feature-set.patch
+Patch12: 012-feature-set.patch
+Patch13: 013-feature-set.patch
+Patch14: 014-feature-set.patch
+Patch15: 015-feature-set.patch
+Patch16: 016-feature-set.patch
+Patch17: 017-feature-set.patch
+Patch18: 018-rhbz1907726.patch
+Patch19: 019-rhbz1371576.patch
+Patch20: 020-rhbz1872376.patch
+Patch21: 021-rhbz1872376.patch
+Patch22: 022-rhbz1872376.patch
+Patch23: 023-rhbz1872376.patch
+Patch24: 024-rhbz1371576.patch
+Patch25: 025-feature-set.patch
+Patch26: 026-tests.patch
+Patch27: 027-crm_mon.patch
+Patch28: 028-crm_mon.patch
+Patch29: 029-crm_mon.patch
+Patch30: 030-crmadmin.patch
+Patch31: 031-cibsecret.patch
+Patch32: 032-rhbz1898457.patch
+Patch33: 033-cibsecret.patch
+Patch34: 034-crm_mon.patch
+Patch35: 035-crm_mon.patch
+Patch36: 036-crm_resource.patch
+Patch37: 037-scheduler.patch
+Patch38: 038-feature-set.patch
 
 # downstream-only commits
-#Patch100:      xxx.patch
+Patch100:      100-default-to-syncing-with-sbd.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -370,7 +402,10 @@ Group:         System Environment/Daemons
 Requires(pre): %{pkgname_shadow_utils}
 Requires:      %{name}-schemas = %{version}-%{release}
 # sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
-Conflicts:     sbd < 1.4.0
+# sbd 1.4.2+ supports startup/shutdown handshake via pacemakerd-api
+#            and handshake defaults to enabled with rhel-builds
+#            applying 100-default-to-syncing-with-sbd.patch
+Conflicts:     sbd < 1.4.2
 
 %description -n %{pkgname_pcmk_libs}
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -514,9 +549,6 @@ monitor resources.
 %autosetup -a 1 -n %{name}-%{archive_version} -S git_am -p 1
 
 %build
-
-# Early versions of autotools (e.g. RHEL <= 5) do not support --docdir
-export docdir=%{pcmk_docdir}
 
 export systemdsystemunitdir=%{?_unitdir}%{!?_unitdir:no}
 
@@ -951,6 +983,88 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Feb 15 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-8
+- Route cancellations through correct node when remote connectin is moving
+- Resolves: rhbz1928762
+
+* Fri Feb 12 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-7
+- Do not introduce regression in crm_resource --locate
+- Resolves: rhbz1925681
+
+* Wed Feb 3 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-6
+- crm_mon --daemonize should reconnect if cluster restarts
+- crm_mon should show more informative messages when cluster is starting
+- crm_mon should show rest of status if fencing history is unavailable
+- cibsecret now works on remote nodes (as long as name can be reached via ssh)
+- Stop remote nodes correctly when connection history is later than node history
+- Resolves: rhbz1466875
+- Resolves: rhbz1872490
+- Resolves: rhbz1880426
+- Resolves: rhbz1881537
+- Resolves: rhbz1898457
+
+* Thu Jan 14 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-5
+- Allow non-critical resources that stop rather than make another resource move
+- Support crm_resource --digests option for showing operation digests
+- Clean-up of all resources should work from remote nodes
+- Resolves: rhbz1371576
+- Resolves: rhbz1872376
+- Resolves: rhbz1907726
+
+* Wed Dec 2 2020 Klaus Wenninger <kwenning@redhat.com> - 2.0.5-4
+- Rebase on upstream 2.0.5 release
+- Make waiting to be pinged by sbd via pacemakerd-api the default
+- Resolves: rhbz1885645
+- Resolves: rhbz1873138
+
+* Wed Nov 18 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-3
+- Rebase on upstream 2.0.5-rc3 release
+- Resolves: rhbz1885645
+
+* Wed Oct 28 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-2
+- Rebase on upstream 2.0.5-rc2 release
+- Prevent ACL bypass (CVE-2020-25654)
+- Resolves: rhbz1885645
+- Resolves: rhbz1889582
+
+* Tue Oct 20 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-1
+- crm_mon --resource option to filter output by resource
+- Avoid filling /dev/shm after frequent corosync errors
+- Allow configurable permissions for log files
+- Ensure ACL write permission always supersedes read
+- Use fence device monitor timeout for starts and probes
+- Allow type="integer" in rule expressions
+- Avoid error messages when running crm_node inside bundles
+- Avoid situation where promotion is not scheduled until next transition
+- crm_mon should show more clearly when an entire group is disabled
+- Rebase on upstream 2.0.5-rc1 release
+- Resolves: rhbz1300597
+- Resolves: rhbz1614166
+- Resolves: rhbz1647136
+- Resolves: rhbz1833173
+- Resolves: rhbz1856015
+- Resolves: rhbz1866573
+- Resolves: rhbz1874391
+- Resolves: rhbz1835717
+- Resolves: rhbz1748139
+- Resolves: rhbz1885645
+
+* Thu Aug 20 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-6
+- Fix cibsecret bug when node name is different from hostname
+- Resolves: rhbz1870873
+
+* Fri Jul 24 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-5
+- Synchronize start-up and shutdown with SBD
+- Resolves: rhbz1718324
+
+* Wed Jul 22 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-4
+- Allow crm_node -l/-p options to work from Pacemaker Remote nodes
+- Correct action timeout value listed in log message
+- Fix regression in crm_mon --daemonize with HTML output
+- Resolves: rhbz1796824
+- Resolves: rhbz1856035
+- Resolves: rhbz1857728
+
 * Thu Jun 25 2020 Ken Gaillot <kgaillot@redhat.com> - 2.0.4-3
 - Allow resource and operation defaults per resource or operation type
 - Rebase on upstream 2.0.4 final release
