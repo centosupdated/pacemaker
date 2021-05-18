@@ -226,7 +226,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -287,6 +287,8 @@ Patch36: 036-crm_resource.patch
 Patch37: 037-scheduler.patch
 Patch38: 038-feature-set.patch
 Patch39: 039-crm_mon.patch
+Patch40: 040-crm_mon-shutdown.patch
+Patch41: 041-crm_mon-shutdown.patch
 
 # downstream-only commits
 Patch100:      100-default-to-syncing-with-sbd.patch
@@ -984,6 +986,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Apr 19 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-9.1
+- Fix regression in crm_mon during cluster shutdown that affects ocf:heartbeat:pgsql agent
+- Resolves: rhbz1951098
+
 * Tue Mar 2 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-9
 - Avoid pcs failures when Pacemaker records negative call ID in history
 - Resolves: rhbz1931332
