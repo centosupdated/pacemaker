@@ -1,0 +1,26 @@
+From d1b6b6cb5151763888ac8bc55708d2e7cbbf590b Mon Sep 17 00:00:00 2001
+From: Chris Lumens <clumens@redhat.com>
+Date: Thu, 19 Nov 2020 13:35:31 -0500
+Subject: [PATCH] Fix: scheduler: Fix output of failed actions without an
+ operation_key.
+
+---
+ lib/pengine/pe_output.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/pengine/pe_output.c b/lib/pengine/pe_output.c
+index 1a3f93d..b91348f 100644
+--- a/lib/pengine/pe_output.c
++++ b/lib/pengine/pe_output.c
+@@ -975,7 +975,7 @@ pe__failed_action_xml(pcmk__output_t *out, va_list args) {
+     xmlNodePtr node = pcmk__output_create_xml_node(out, "failure");
+ 
+     xmlSetProp(node, (pcmkXmlStr) (op_key ? "op_key" : "id"),
+-               (pcmkXmlStr) (op_key ? op_key : "id"));
++               (pcmkXmlStr) (op_key ? op_key : ID(xml_op)));
+     xmlSetProp(node, (pcmkXmlStr) "node",
+                (pcmkXmlStr) crm_element_value(xml_op, XML_ATTR_UNAME));
+     xmlSetProp(node, (pcmkXmlStr) "exitstatus",
+-- 
+1.8.3.1
+
