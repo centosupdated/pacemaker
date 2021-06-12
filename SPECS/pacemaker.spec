@@ -19,20 +19,31 @@
 ## GitHub entity that distributes source (for ease of using a fork)
 %global github_owner ClusterLabs
 
+## Where bug reports should be submitted
+## Leave bug_url undefined to use ClusterLabs default, others define it here
+%if 0%{?rhel}
+%global bug_url https://bugzilla.redhat.com/
+%else
+%if 0%{?fedora}
+%global bug_url https://bugz.fedoraproject.org/%{name}
+%endif
+%endif
+
+## What to use as the OCF resource agent root directory
+%global ocf_root %{_prefix}/lib/ocf
+
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.0.5
-%global specversion 9
+%global pcmkversion 2.1.0
+%global specversion 2
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit ba59be71228fed04f78ab374dfac748d314d0e89
+%global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
+
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
 %global commit_abbrev 7
-
-## Python major version to use (2, 3, or 0 for auto-detect)
-%global python_major 0
 
 ## Nagios source control identifiers
 %global nagios_name nagios-agents-metadata
@@ -45,7 +56,7 @@
 ## Add option to enable support for stonith/external fencing agents
 %bcond_with stonithd
 
-## Add option to disable support for storing sensitive information outside CIB
+## Add option for whether to support storing sensitive information outside CIB
 %bcond_without cibsecrets
 
 ## Add option to create binaries suitable for use with profiling tools
@@ -54,8 +65,22 @@
 ## Add option to create binaries with coverage analysis
 %bcond_with coverage
 
-## Add option to generate documentation (requires Publican, Asciidoc and Inkscape)
+## Add option to skip (or enable, on RHEL) generating documentation
+## (the build tools aren't available everywhere)
+%if 0%{?rhel}
 %bcond_with doc
+%else
+%bcond_without doc
+%endif
+
+## Add option to default to start-up synchronization with SBD.
+##
+## If enabled, SBD *MUST* be built to default similarly, otherwise data
+## corruption could occur. Building both Pacemaker and SBD to default
+## to synchronization improves safety, without requiring higher-level tools
+## to be aware of the setting or requiring users to modify configurations
+## after upgrading to versions that support synchronization.
+%bcond_without sbd_sync
 
 ## Add option to prefix package version with "0."
 ## (so later "official" packages will be considered updates)
@@ -67,9 +92,12 @@
 ## Add option to turn off hardening of libraries and daemon executables
 %bcond_without hardening
 
-## Add option to disable links for legacy daemon names
+## Add option to enable (or disable, on RHEL 8) links for legacy daemon names
+%if 0%{?rhel} && 0%{?rhel} <= 8
 %bcond_without legacy_links
-
+%else
+%bcond_with legacy_links
+%endif
 
 # Define globals for convenient use later
 
@@ -89,12 +117,8 @@
 %define archive_version %(c=%{commit}; echo ${c:0:%{commit_abbrev}})
 %define archive_github_url %{archive_version}#/%{name}-%{archive_version}.tar.gz
 %endif
-# RHEL always uses a simple release number
+### Always use a simple release number
 %define pcmk_release %{specversion}
-
-## Heuristic used to infer bleeding-edge deployments that are
-## less likely to have working versions of the documentation tools
-%define bleeding %(test ! -e /etc/yum.repos.d/fedora-rawhide.repo; echo $?)
 
 ## Whether this platform defaults to using systemd as an init system
 ## (needs to be evaluated prior to BuildRequires being enumerated and
@@ -153,20 +177,30 @@
 %global pkgname_gnutls_devel gnutls-devel
 %global pkgname_shadow_utils shadow-utils
 %global pkgname_procps procps-ng
-%global pkgname_publican publican
 %global pkgname_glue_libs cluster-glue-libs
 %global pkgname_pcmk_libs %{name}-libs
 %global hacluster_id 189
 %endif
 
-# Python-related definitions
+## Distro-specific configuration choices
 
-## Use Python 3 on certain platforms if major version not specified
-%if %{?python_major} == 0
-%if 0%{?fedora} > 26 || 0%{?rhel} > 7
-%global python_major 3
+### Use 2.0-style output when other distro packages don't support current output
+%if 0%{?fedora} || ( 0%{?rhel} && 0%{?rhel} <= 8 )
+%global compat20 --enable-compat-2.0
 %endif
+
+### Default concurrent-fencing to true when distro prefers that
+%if 0%{?rhel} >= 7
+%global concurrent_fencing --with-concurrent-fencing-default=true
 %endif
+
+### Default resource-stickiness to 1 when distro prefers that
+%if 0%{?fedora} >= 35 || 0%{?rhel} >= 9
+%global resource_stickiness --with-resource-stickiness-default=1
+%endif
+
+
+# Python-related definitions
 
 ## Turn off auto-compilation of Python files outside Python specific paths,
 ## so there's no risk that unexpected "__python" macro gets picked to do the
@@ -181,38 +215,24 @@
                             sed -e 's!/usr/lib[^[:space:]]*/brp-python-bytecompile[[:space:]].*$!!g'; })
 %endif
 
-## Values that differ by Python major version
-%if 0%{?python_major} > 2
+## Prefer Python 3 definitions explicitly, in case 2 is also available
+%if %{defined __python3}
 %global python_name python3
-%global python_path %{?__python3}%{!?__python3:/usr/bin/python%{?python3_pkgversion}%{!?python3_pkgversion:3}}
+%global python_path %{__python3}
 %define python_site %{?python3_sitelib}%{!?python3_sitelib:%(
   %{python_path} -c 'from distutils.sysconfig import get_python_lib as gpl; print(gpl(1))' 2>/dev/null)}
 %else
-%if 0%{?python_major} > 1
-%global python_name python2
-%global python_path %{?__python2}%{!?__python2:/usr/bin/python%{?python2_pkgversion}%{!?python2_pkgversion:2}}
-%define python_site %{?python2_sitelib}%{!?python2_sitelib:%(
-  %{python_path} -c 'from distutils.sysconfig import get_python_lib as gpl; print(gpl(1))' 2>/dev/null)}
+%if %{defined python_version}
+%global python_name python%(echo %{python_version} | cut -d'.' -f1)
+%define python_path %{?__python}%{!?__python:/usr/bin/%{python_name}}
 %else
 %global python_name python
 %global python_path %{?__python}%{!?__python:/usr/bin/python%{?python_pkgversion}}
+%endif
 %define python_site %{?python_sitelib}%{!?python_sitelib:%(
-  python -c 'from distutils.sysconfig import get_python_lib as gpl; print(gpl(1))' 2>/dev/null)}
-%endif
+  %{python_name} -c 'from distutils.sysconfig import get_python_lib as gpl; print(gpl(1))' 2>/dev/null)}
 %endif
 
-
-# Definitions for backward compatibility with older RPM versions
-
-## Ensure the license macro behaves consistently (older RPM will otherwise
-## overwrite it once it encounters "License:"). Courtesy Jason Tibbitts:
-## https://pkgs.fedoraproject.org/cgit/rpms/epel-rpm-macros.git/tree/macros.zzz-epel?h=el6&id=e1adcb77
-%if !%{defined _licensedir}
-%define description %{lua:
-    rpm.define("license %doc")
-    print("%description")
-}
-%endif
 
 # Keep sane profiling data if requested
 %if %{with profiling}
@@ -234,7 +254,6 @@ License:       GPLv2+ and LGPLv2+
 License:       GPLv2+ and LGPLv2+ and BSD
 %endif
 Url:           https://www.clusterlabs.org/
-Group:         System Environment/Daemons
 
 # Example: https://codeload.github.com/ClusterLabs/pacemaker/tar.gz/e91769e
 # will download pacemaker-e91769e.tar.gz
@@ -248,48 +267,13 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1: 001-feature-set.patch
-Patch2: 002-feature-set.patch
-Patch3: 003-feature-set.patch
-Patch4: 004-feature-set.patch
-Patch5: 005-feature-set.patch
-Patch6: 006-digests.patch
-Patch7: 007-feature-set.patch
-Patch8: 008-digests.patch
-Patch9: 009-digests.patch
-Patch10: 010-feature-set.patch
-Patch11: 011-feature-set.patch
-Patch12: 012-feature-set.patch
-Patch13: 013-feature-set.patch
-Patch14: 014-feature-set.patch
-Patch15: 015-feature-set.patch
-Patch16: 016-feature-set.patch
-Patch17: 017-feature-set.patch
-Patch18: 018-rhbz1907726.patch
-Patch19: 019-rhbz1371576.patch
-Patch20: 020-rhbz1872376.patch
-Patch21: 021-rhbz1872376.patch
-Patch22: 022-rhbz1872376.patch
-Patch23: 023-rhbz1872376.patch
-Patch24: 024-rhbz1371576.patch
-Patch25: 025-feature-set.patch
-Patch26: 026-tests.patch
-Patch27: 027-crm_mon.patch
-Patch28: 028-crm_mon.patch
-Patch29: 029-crm_mon.patch
-Patch30: 030-crmadmin.patch
-Patch31: 031-cibsecret.patch
-Patch32: 032-rhbz1898457.patch
-Patch33: 033-cibsecret.patch
-Patch34: 034-crm_mon.patch
-Patch35: 035-crm_mon.patch
-Patch36: 036-crm_resource.patch
-Patch37: 037-scheduler.patch
-Patch38: 038-feature-set.patch
-Patch39: 039-crm_mon.patch
+Patch1:        001-ping-agent.patch
+Patch2:        002-pacemakerd-options.patch
+Patch3:        003-pacemakerd-output.patch
+Patch4:        004-check-level.patch
 
 # downstream-only commits
-Patch100:      100-default-to-syncing-with-sbd.patch
+#Patch1xx:      1xx-xxxx.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -304,7 +288,9 @@ Requires:      psmisc
 %if %{defined centos}
 ExclusiveArch: aarch64 i686 ppc64le s390x x86_64 %{arm}
 %else
+%if 0%{?rhel}
 ExclusiveArch: aarch64 i686 ppc64le s390x x86_64
+%endif
 %endif
 
 Requires:      %{python_path}
@@ -314,12 +300,13 @@ BuildRequires: %{python_name}-devel
 Requires:      libqb >= 0.17.0
 BuildRequires: libqb-devel >= 0.17.0
 
-# Basics required for the build (even if usually satisfied through other BRs)
+# Required basic build tools
 BuildRequires: coreutils findutils grep sed
+BuildRequires: autoconf automake gcc make pkgconfig
+BuildRequires: libtool %{?pkgname_libtool_devel}
 
 # Required for core functionality
-BuildRequires: automake autoconf gcc libtool pkgconfig %{?pkgname_libtool_devel}
-BuildRequires: pkgconfig(glib-2.0) >= 2.16
+BuildRequires: pkgconfig(glib-2.0) >= 2.42
 BuildRequires: libxml2-devel libxslt-devel libuuid-devel
 BuildRequires: %{pkgname_bzip2_devel}
 
@@ -341,11 +328,8 @@ BuildRequires: corosync-devel >= 2.0.0
 BuildRequires: %{pkgname_glue_libs}-devel
 %endif
 
-## (note no avoiding effect when building through non-customized mock)
-%if !%{bleeding}
 %if %{with doc}
-BuildRequires: inkscape asciidoc %{?pkgname_publican}
-%endif
+BuildRequires: asciidoc inkscape %{python_name}-sphinx
 %endif
 
 Provides:      pcmk-cluster-manager = %{version}-%{release}
@@ -369,13 +353,11 @@ when related resources fail and can be configured to periodically check
 resource health.
 
 Available rpmbuild rebuild options:
-  --with(out) : cibsecrets coverage doc stonithd hardening pre_release
-                profiling
+  --with(out) : cibsecrets coverage doc hardening pre_release profiling stonithd
 
 %package cli
 License:       GPLv2+ and LGPLv2+
 Summary:       Command line tools for controlling Pacemaker clusters
-Group:         System Environment/Daemons
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 %if 0%{?supports_recommends}
 #Recommends:    pcmk-cluster-manager = %{version}-%{release}
@@ -399,13 +381,11 @@ be part of the cluster.
 %package -n %{pkgname_pcmk_libs}
 License:       GPLv2+ and LGPLv2+
 Summary:       Core Pacemaker libraries
-Group:         System Environment/Daemons
 Requires(pre): %{pkgname_shadow_utils}
 Requires:      %{name}-schemas = %{version}-%{release}
 # sbd 1.4.0+ supports the libpe_status API for pe_working_set_t
 # sbd 1.4.2+ supports startup/shutdown handshake via pacemakerd-api
-#            and handshake defaults to enabled with rhel-builds
-#            applying 100-default-to-syncing-with-sbd.patch
+#            and handshake defaults to enabled in this spec
 Conflicts:     sbd < 1.4.2
 
 %description -n %{pkgname_pcmk_libs}
@@ -418,7 +398,6 @@ nodes and those just running the CLI tools.
 %package cluster-libs
 License:       GPLv2+ and LGPLv2+
 Summary:       Cluster Libraries used by Pacemaker
-Group:         System Environment/Daemons
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 
 %description cluster-libs
@@ -435,8 +414,7 @@ License:       GPLv2+ and LGPLv2+
 # initscript is Revised BSD
 License:       GPLv2+ and LGPLv2+ and BSD
 %endif
-Summary:       Pacemaker remote daemon for non-cluster nodes
-Group:         System Environment/Daemons
+Summary:       Pacemaker remote executor daemon for non-cluster nodes
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
 Requires:      resource-agents
@@ -459,10 +437,9 @@ nodes not running the full corosync/cluster stack.
 %package -n %{pkgname_pcmk_libs}-devel
 License:       GPLv2+ and LGPLv2+
 Summary:       Pacemaker development package
-Group:         Development/Libraries
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cluster-libs%{?_isa} = %{version}-%{release}
-Requires:      libuuid-devel%{?_isa} %{?pkgname_libtool_devel_arch}
+Requires:      %{?pkgname_libtool_devel_arch} libuuid-devel%{?_isa}
 Requires:      libxml2-devel%{?_isa} libxslt-devel%{?_isa}
 Requires:      %{pkgname_bzip2_devel}%{?_isa} glib2-devel%{?_isa}
 Requires:      libqb-devel%{?_isa}
@@ -478,7 +455,6 @@ for developing tools for Pacemaker.
 %package       cts
 License:       GPLv2+ and LGPLv2+
 Summary:       Test framework for cluster-related technologies like Pacemaker
-Group:         System Environment/Daemons
 Requires:      %{python_path}
 Requires:      %{pkgname_pcmk_libs} = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
@@ -486,15 +462,10 @@ Requires:      %{pkgname_procps}
 Requires:      psmisc
 BuildArch:     noarch
 
-# systemd python bindings are separate package in some distros
+# systemd Python bindings are a separate package in some distros
 %if %{defined systemd_requires}
-
 %if 0%{?fedora} > 22 || 0%{?rhel} > 7
 Requires:      %{python_name}-systemd
-%else
-%if 0%{?fedora} > 20 || 0%{?rhel} > 6
-Requires:      systemd-python
-%endif
 %endif
 
 %endif
@@ -505,7 +476,6 @@ Test framework for cluster-related technologies like Pacemaker
 %package       doc
 License:       CC-BY-SA-4.0
 Summary:       Documentation for Pacemaker
-Group:         Documentation
 BuildArch:     noarch
 
 %description   doc
@@ -528,7 +498,6 @@ manager.
 %package       nagios-plugins-metadata
 License:       GPLv3
 Summary:       Pacemaker Nagios Metadata
-Group:         System Environment/Daemons
 # NOTE below are the plugins this metadata uses.
 # These packages are not requirements because RHEL does not ship these plugins.
 # This metadata provides third-party support for nagios. Users may install the
@@ -553,9 +522,6 @@ monitor resources.
 
 export systemdsystemunitdir=%{?_unitdir}%{!?_unitdir:no}
 
-# RHEL changes pacemaker's concurrent-fencing default to true
-export CPPFLAGS="-DDEFAULT_CONCURRENT_FENCING_TRUE"
-
 %if %{with hardening}
 # prefer distro-provided hardening flags in case they are defined
 # through _hardening_{c,ld}flags macros, configure script will
@@ -573,16 +539,20 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
 %{configure}                                                                    \
         PYTHON=%{python_path}                                                   \
         %{!?with_hardening:    --disable-hardening}                             \
-        %{!?with_legacy_links: --disable-legacy-links}                          \
+        %{?with_legacy_links:  --enable-legacy-links}                           \
         %{?with_profiling:     --with-profiling}                                \
         %{?with_coverage:      --with-coverage}                                 \
         %{?with_cibsecrets:    --with-cibsecrets}                               \
-        %{!?with_doc:          --with-brand=}                                   \
+        %{?with_sbd_sync:      --with-sbd-sync-default="true"}                  \
         %{?gnutls_priorities:  --with-gnutls-priorities="%{gnutls_priorities}"} \
+        %{?bug_url:            --with-bug-url=%{bug_url}}                       \
+        %{?ocf_root:           --with-ocfdir=%{ocf_root}}                       \
+        %{?concurrent_fencing}                                                  \
+        %{?resource_stickiness}                                                 \
+        %{?compat20}                                                            \
         --with-initdir=%{_initrddir}                                            \
         --with-runstatedir=%{_rundir}                                           \
         --localstatedir=%{_var}                                                 \
-        --with-bug-url=https://bugzilla.redhat.com/                               \
         --with-nagios                                                             \
         --with-nagios-metadata-dir=%{_datadir}/pacemaker/nagios/plugins-metadata/ \
         --with-nagios-plugin-dir=%{_libdir}/nagios/plugins/                       \
@@ -613,10 +583,6 @@ exit $?  # TODO remove when rpm<4.14 compatibility irrelevant
 make install \
   DESTDIR=%{buildroot} V=1 docdir=%{pcmk_docdir} \
   %{?_python_bytecompile_extra:%{?py_byte_compile:am__py_compile=true}}
-
-mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
-install -m 644 daemons/pacemakerd/pacemaker.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/pacemaker
-install -m 644 tools/crm_mon.sysconfig ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/crm_mon
 
 %if %{with upstart_job}
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/init
@@ -801,9 +767,7 @@ exit 0
 %exclude %{_libexecdir}/pacemaker/cts-log-watcher
 %exclude %{_libexecdir}/pacemaker/cts-support
 %exclude %{_sbindir}/pacemaker-remoted
-%if %{with legacy_links}
 %exclude %{_sbindir}/pacemaker_remoted
-%endif
 %exclude %{_datadir}/pacemaker/nagios
 %{_libexecdir}/pacemaker/*
 
@@ -827,8 +791,8 @@ exit 0
 
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/cib
 %dir %attr (750, %{uname}, %{gname}) %{_var}/lib/pacemaker/pengine
-/usr/lib/ocf/resource.d/pacemaker/controld
-/usr/lib/ocf/resource.d/pacemaker/remote
+%{ocf_root}/resource.d/pacemaker/controld
+%{ocf_root}/resource.d/pacemaker/remote
 
 %if %{with upstart_job}
 %config(noreplace) %{_sysconfdir}/init/pacemaker.conf
@@ -875,12 +839,12 @@ exit 0
 # XXX "dirname" is not owned by any prerequisite
 %{_datadir}/snmp/mibs/PCMK-MIB.txt
 
-%exclude /usr/lib/ocf/resource.d/pacemaker/controld
-%exclude /usr/lib/ocf/resource.d/pacemaker/remote
+%exclude %{ocf_root}/resource.d/pacemaker/controld
+%exclude %{ocf_root}/resource.d/pacemaker/remote
 
-%dir /usr/lib/ocf
-%dir /usr/lib/ocf/resource.d
-/usr/lib/ocf/resource.d/pacemaker
+%dir %{ocf_root}
+%dir %{ocf_root}/resource.d
+%{ocf_root}/resource.d/pacemaker
 
 %doc %{_mandir}/man7/*
 %exclude %{_mandir}/man7/pacemaker-controld.*
@@ -936,9 +900,7 @@ exit 0
 %endif
 
 %{_sbindir}/pacemaker-remoted
-%if %{with legacy_links}
 %{_sbindir}/pacemaker_remoted
-%endif
 %{_mandir}/man8/pacemaker-remoted.*
 %license licenses/GPLv2
 %doc COPYING
@@ -984,9 +946,27 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
-* Tue Mar 2 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-9
-- Avoid pcs failures when Pacemaker records negative call ID in history
-- Resolves: rhbz1931332
+* Wed Jun 9 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-2
+- Rebase on upstream 2.1.0 final release
+- Correct schema for crm_resource XML output
+- Resolves: rhbz1935464
+- Resolves: rhbz1967087
+
+* Thu May 20 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-1
+- Add crm_simulate --show-attrs and --show-failcounts options
+- Retry getting fence agent meta-data after initial failure
+- Add debug option for more verbose ocf:pacemaker:ping logs
+- Rebase on upstream 2.1.0-rc2 release
+- Support OCF Resource Agent API 1.1 standard
+- Fix crm_mon regression that could cause certain agents to fail at shutdown
+- Allow setting OCF check level for crm_resource --validate and --force-check
+- Resolves: rhbz1686426
+- Resolves: rhbz1797579
+- Resolves: rhbz1843177
+- Resolves: rhbz1935464
+- Resolves: rhbz1936696
+- Resolves: rhbz1948620
+- Resolves: rhbz1955792
 
 * Mon Feb 15 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-8
 - Route cancellations through correct node when remote connection is moving
