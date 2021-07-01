@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.0
-%global specversion 2
+%global specversion 3
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
@@ -271,6 +271,9 @@ Patch1:        001-ping-agent.patch
 Patch2:        002-pacemakerd-options.patch
 Patch3:        003-pacemakerd-output.patch
 Patch4:        004-check-level.patch
+Patch5:        005-crm_resource.patch
+Patch6:        006-crm_simulate.patch
+Patch7:        007-unfencing-loop.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -946,6 +949,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Jun 22 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-3
+- crm_resource now supports XML output from resource agent actions
+- Correct output for crm_simulate --show-failcounts
+- Avoid remote node unfencing loop
+- Resolves: rhbz1644628
+- Resolves: rhbz1686426
+- Resolves: rhbz1961857
+
 * Wed Jun 9 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-2
 - Rebase on upstream 2.1.0 final release
 - Correct schema for crm_resource XML output

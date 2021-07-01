@@ -1,7 +1,7 @@
 From 7c35387a9896cb968cf4087b5cbed94af44e1ea5 Mon Sep 17 00:00:00 2001
 From: Chris Lumens <clumens@redhat.com>
 Date: Fri, 14 May 2021 12:03:46 -0400
-Subject: [PATCH 1/4] Feature: daemons: Convert pacemakerd to formatted output.
+Subject: [PATCH 1/5] Feature: daemons: Convert pacemakerd to formatted output.
 
 The main purpose of this is to finish getting pacemakerd moved off the
 existing command line handling code (pcmk__cli_help in particular) so
@@ -135,7 +135,7 @@ index ce194bf..bd59729 100644
 From 35e6da64381fcb092d81ce16835cc28670b077cb Mon Sep 17 00:00:00 2001
 From: Chris Lumens <clumens@redhat.com>
 Date: Mon, 17 May 2021 10:04:04 -0400
-Subject: [PATCH 2/4] Features: daemons: Output the pacemakerd feature list in
+Subject: [PATCH 2/5] Features: daemons: Output the pacemakerd feature list in
  XML.
 
 ---
@@ -220,7 +220,7 @@ index bd59729..93cf743 100644
 From 5b7f5eb35b025b59805cf3c7c3dcb6a3cf4b71b3 Mon Sep 17 00:00:00 2001
 From: Chris Lumens <clumens@redhat.com>
 Date: Mon, 17 May 2021 11:09:53 -0400
-Subject: [PATCH 3/4] Low: daemons: Conditionally enable logging in pacemakerd.
+Subject: [PATCH 3/5] Low: daemons: Conditionally enable logging in pacemakerd.
 
 If we're doing an interactive command-line call, use
 pcmk__cli_init_logging.  At the moment, all command line calls except
@@ -257,7 +257,7 @@ index 93cf743..c20bde7 100644
 From 2393362bb7489e86d937ed46a1c5cfb93d9bf3ab Mon Sep 17 00:00:00 2001
 From: Chris Lumens <clumens@redhat.com>
 Date: Mon, 17 May 2021 11:58:06 -0400
-Subject: [PATCH 4/4] Fix: include: Bump CRM_FEATURE_SET for new pacemakerd
+Subject: [PATCH 4/5] Fix: include: Bump CRM_FEATURE_SET for new pacemakerd
  args.
 
 ---
@@ -277,6 +277,67 @@ index fdfc825..92a98fa 100644
  
  /* Pacemaker's CPG protocols use fixed-width binary fields for the sender and
   * recipient of a CPG message. This imposes an arbitrary limit on cluster node
+-- 
+1.8.3.1
+
+
+From 3ad8edbd91631b87ef5f53fa2d68f0c8bbb9ee2b Mon Sep 17 00:00:00 2001
+From: Chris Lumens <clumens@redhat.com>
+Date: Mon, 17 May 2021 11:57:09 -0400
+Subject: [PATCH 5/5] Feature: xml: Add schema for pacemakerd.
+
+---
+ xml/Makefile.am             |  1 +
+ xml/api/pacemakerd-2.10.rng | 28 ++++++++++++++++++++++++++++
+ 2 files changed, 29 insertions(+)
+ create mode 100644 xml/api/pacemakerd-2.10.rng
+
+diff --git a/xml/Makefile.am b/xml/Makefile.am
+index 12a51c5..b9448d4 100644
+--- a/xml/Makefile.am
++++ b/xml/Makefile.am
+@@ -56,6 +56,7 @@ API_request_base	= command-output	\
+ 			  crm_simulate		\
+ 			  crmadmin		\
+ 			  digests		\
++			  pacemakerd 		\
+ 			  stonith_admin		\
+ 			  version
+ 
+diff --git a/xml/api/pacemakerd-2.10.rng b/xml/api/pacemakerd-2.10.rng
+new file mode 100644
+index 0000000..41a11e7
+--- /dev/null
++++ b/xml/api/pacemakerd-2.10.rng
+@@ -0,0 +1,28 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<grammar xmlns="http://relaxng.org/ns/structure/1.0"
++         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
++
++    <start>
++        <ref name="element-pacemakerd"/>
++    </start>
++
++    <define name="element-pacemakerd">
++        <element name="pacemakerd">
++            <attribute name="version"> <text /> </attribute>
++            <attribute name="build"> <text /> </attribute>
++            <attribute name="feature_set"> <text /> </attribute>
++
++            <optional>
++                <ref name="feature-list" />
++            </optional>
++        </element>
++    </define>
++
++    <define name="feature-list">
++        <element name="features">
++            <oneOrMore>
++                <element name="feature"> <text/> </element>
++            </oneOrMore>
++        </element>
++    </define>
++</grammar>
 -- 
 1.8.3.1
 
