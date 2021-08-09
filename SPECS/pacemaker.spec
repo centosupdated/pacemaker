@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.0
-%global specversion 3
+%global specversion 4
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
@@ -274,6 +274,12 @@ Patch4:        004-check-level.patch
 Patch5:        005-crm_resource.patch
 Patch6:        006-crm_simulate.patch
 Patch7:        007-unfencing-loop.patch
+Patch8:        008-dynamic-list-fencing.patch
+Patch9:        009-crm_resource-messages.patch
+Patch10:       010-probe-pending.patch
+Patch11:       011-crm_attribute-regression.patch
+Patch12:       012-string-arguments.patch
+Patch13:       013-leaks.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -949,6 +955,16 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Jul 30 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-4
+- Show better error messages in crm_resource with invalid resource types
+- Avoid selecting wrong device when dynamic-list fencing is used with host map
+- Do not schedule probes of unmanaged resources on pending nodes
+- Fix regressions in crm_attribute and crm_master argument handling
+- Resolves: rhbz1447918
+- Resolves: rhbz1978010
+- Resolves: rhbz1982453
+- Resolves: rhbz1984120
+
 * Tue Jun 22 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-3
 - crm_resource now supports XML output from resource agent actions
 - Correct output for crm_simulate --show-failcounts
