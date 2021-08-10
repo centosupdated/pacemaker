@@ -36,14 +36,18 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.0
-%global specversion 4
+%global specversion 5
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
+%if (0%{?fedora} >= 26) || (0%{?rhel} >= 9)
+%global commit_abbrev 9
+%else
 %global commit_abbrev 7
+%endif
 
 ## Nagios source control identifiers
 %global nagios_name nagios-agents-metadata
@@ -144,14 +148,6 @@
 ## Base GnuTLS cipher priorities (presumably only the initial, required keyword)
 ## overridable with "rpmbuild --define 'pcmk_gnutls_priorities PRIORITY-SPEC'"
 %define gnutls_priorities %{?pcmk_gnutls_priorities}%{!?pcmk_gnutls_priorities:@SYSTEM}
-%endif
-
-%if !%{defined _rundir}
-%if 0%{?fedora} >= 15 || 0%{?rhel} >= 7 || 0%{?suse_version} >= 1200
-%define _rundir /run
-%else
-%define _rundir /var/run
-%endif
 %endif
 
 %if 0%{?fedora} > 22 || 0%{?rhel} > 7
@@ -280,6 +276,9 @@ Patch10:       010-probe-pending.patch
 Patch11:       011-crm_attribute-regression.patch
 Patch12:       012-string-arguments.patch
 Patch13:       013-leaks.patch
+Patch14:       014-str-list.patch
+Patch15:       015-sbd.patch
+Patch16:       016-cts.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -310,18 +309,34 @@ Requires:      libqb >= 0.17.0
 BuildRequires: libqb-devel >= 0.17.0
 
 # Required basic build tools
-BuildRequires: coreutils findutils grep sed
-BuildRequires: autoconf automake gcc make pkgconfig
-BuildRequires: libtool %{?pkgname_libtool_devel}
+BuildRequires: autoconf
+BuildRequires: automake
+BuildRequires: coreutils
+BuildRequires: findutils
+BuildRequires: gcc
+BuildRequires: grep
+BuildRequires: libtool
+%if %{defined pkgname_libtool_devel}
+BuildRequires: %{?pkgname_libtool_devel}
+%endif
+BuildRequires: make
+BuildRequires: pkgconfig
+BuildRequires: sed
 
 # Required for core functionality
 BuildRequires: pkgconfig(glib-2.0) >= 2.42
-BuildRequires: libxml2-devel libxslt-devel libuuid-devel
+BuildRequires: libxml2-devel
+BuildRequires: libxslt-devel
+BuildRequires: libuuid-devel
 BuildRequires: %{pkgname_bzip2_devel}
 
 # Enables optional functionality
-BuildRequires: ncurses-devel %{pkgname_docbook_xsl}
-BuildRequires: help2man %{pkgname_gnutls_devel} pam-devel pkgconfig(dbus-1)
+BuildRequires: pkgconfig(dbus-1)
+BuildRequires: %{pkgname_docbook_xsl}
+BuildRequires: %{pkgname_gnutls_devel}
+BuildRequires: help2man
+BuildRequires: ncurses-devel
+BuildRequires: pam-devel
 
 %if %{systemd_native}
 BuildRequires: pkgconfig(systemd)
@@ -338,7 +353,9 @@ BuildRequires: %{pkgname_glue_libs}-devel
 %endif
 
 %if %{with doc}
-BuildRequires: asciidoc inkscape %{python_name}-sphinx
+BuildRequires: asciidoc
+BuildRequires: inkscape
+BuildRequires: %{python_name}-sphinx
 %endif
 
 Provides:      pcmk-cluster-manager = %{version}-%{release}
@@ -368,12 +385,9 @@ Available rpmbuild rebuild options:
 License:       GPLv2+ and LGPLv2+
 Summary:       Command line tools for controlling Pacemaker clusters
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
-%if 0%{?supports_recommends}
-#Recommends:    pcmk-cluster-manager = %{version}-%{release}
 # For crm_report
 Requires:      tar
 Requires:      bzip2
-%endif
 Requires:      perl-TimeDate
 Requires:      %{pkgname_procps}
 Requires:      psmisc
@@ -448,11 +462,16 @@ License:       GPLv2+ and LGPLv2+
 Summary:       Pacemaker development package
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
 Requires:      %{name}-cluster-libs%{?_isa} = %{version}-%{release}
-Requires:      %{?pkgname_libtool_devel_arch} libuuid-devel%{?_isa}
-Requires:      libxml2-devel%{?_isa} libxslt-devel%{?_isa}
-Requires:      %{pkgname_bzip2_devel}%{?_isa} glib2-devel%{?_isa}
-Requires:      libqb-devel%{?_isa}
+Requires:      %{pkgname_bzip2_devel}%{?_isa}
 Requires:      corosync-devel >= 2.0.0
+Requires:      glib2-devel%{?_isa}
+Requires:      libqb-devel%{?_isa}
+%if %{defined pkgname_libtool_devel_arch}
+Requires:      %{?pkgname_libtool_devel_arch}
+%endif
+Requires:      libuuid-devel%{?_isa}
+Requires:      libxml2-devel%{?_isa}
+Requires:      libxslt-devel%{?_isa}
 
 %description -n %{pkgname_pcmk_libs}-devel
 Pacemaker is an advanced, scalable High-Availability cluster resource
@@ -476,7 +495,6 @@ BuildArch:     noarch
 %if 0%{?fedora} > 22 || 0%{?rhel} > 7
 Requires:      %{python_name}-systemd
 %endif
-
 %endif
 
 %description   cts
@@ -559,6 +577,7 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{?concurrent_fencing}                                                  \
         %{?resource_stickiness}                                                 \
         %{?compat20}                                                            \
+        --disable-static                                                        \
         --with-initdir=%{_initrddir}                                            \
         --with-runstatedir=%{_rundir}                                           \
         --localstatedir=%{_var}                                                 \
@@ -609,8 +628,7 @@ done
 mkdir -p ${RPM_BUILD_ROOT}%{_localstatedir}/lib/rpm-state/%{name}
 %endif
 
-# Don't package static libs
-find %{buildroot} -name '*.a' -type f -print0 | xargs -0 rm -f
+# Don't package libtool archives
 find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 
 # Do not package these either
@@ -782,6 +800,7 @@ exit 0
 
 %{_sbindir}/crm_attribute
 %{_sbindir}/crm_master
+%{_sbindir}/fence_watchdog
 
 %doc %{_mandir}/man7/pacemaker-controld.*
 %doc %{_mandir}/man7/pacemaker-schedulerd.*
@@ -790,6 +809,7 @@ exit 0
 %doc %{_mandir}/man7/ocf_pacemaker_remote.*
 %doc %{_mandir}/man8/crm_attribute.*
 %doc %{_mandir}/man8/crm_master.*
+%doc %{_mandir}/man8/fence_watchdog.*
 %doc %{_mandir}/man8/pacemakerd.*
 
 %doc %{_datadir}/pacemaker/alerts
@@ -841,6 +861,7 @@ exit 0
 %{_sbindir}/crm_simulate
 %{_sbindir}/crm_report
 %{_sbindir}/crm_ticket
+%{_sbindir}/fence_watchdog
 %{_sbindir}/stonith_admin
 # "dirname" is owned by -schemas, which is a prerequisite
 %{_datadir}/pacemaker/report.collector
@@ -864,6 +885,7 @@ exit 0
 %doc %{_mandir}/man8/*
 %exclude %{_mandir}/man8/crm_attribute.*
 %exclude %{_mandir}/man8/crm_master.*
+%exclude %{_mandir}/man8/fence_watchdog.*
 %exclude %{_mandir}/man8/pacemakerd.*
 %exclude %{_mandir}/man8/pacemaker-remoted.*
 
@@ -955,6 +977,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Aug 06 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-5
+- Allow configuring specific nodes to use watchdog-only sbd for fencing
+- Resolves: rhbz1443666
+
 * Fri Jul 30 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-4
 - Show better error messages in crm_resource with invalid resource types
 - Avoid selecting wrong device when dynamic-list fencing is used with host map
