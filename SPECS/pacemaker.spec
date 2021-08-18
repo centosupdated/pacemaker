@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.0
-%global specversion 5
+%global specversion 6
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
@@ -279,6 +279,8 @@ Patch13:       013-leaks.patch
 Patch14:       014-str-list.patch
 Patch15:       015-sbd.patch
 Patch16:       016-cts.patch
+Patch17:       017-watchdog-fixes.patch
+Patch18:       018-controller.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -861,7 +863,6 @@ exit 0
 %{_sbindir}/crm_simulate
 %{_sbindir}/crm_report
 %{_sbindir}/crm_ticket
-%{_sbindir}/fence_watchdog
 %{_sbindir}/stonith_admin
 # "dirname" is owned by -schemas, which is a prerequisite
 %{_datadir}/pacemaker/report.collector
@@ -977,6 +978,12 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Aug 10 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-6
+- Fix watchdog agent version information
+- Ensure transient attributes are cleared when multiple nodes are lost
+- Resolves: rhbz1443666
+- Resolves: rhbz1986998
+
 * Fri Aug 06 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-5
 - Allow configuring specific nodes to use watchdog-only sbd for fencing
 - Resolves: rhbz1443666
