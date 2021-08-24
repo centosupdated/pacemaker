@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.0
-%global specversion 6
+%global specversion 8
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
@@ -281,6 +281,8 @@ Patch15:       015-sbd.patch
 Patch16:       016-cts.patch
 Patch17:       017-watchdog-fixes.patch
 Patch18:       018-controller.patch
+Patch19:       019-crm_resource.patch
+Patch20:       020-fence_watchdog.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -978,6 +980,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Aug 20 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-8
+- Fix XML issue in fence_watchdog meta-data
+- Resolves: rhbz1443666
+
+* Thu Aug 12 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-7
+- Fix minor issue with crm_resource error message change
+- Resolves: rhbz1447918
+
 * Tue Aug 10 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-6
 - Fix watchdog agent version information
 - Ensure transient attributes are cleared when multiple nodes are lost
