@@ -226,7 +226,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.1
+Release:       %{pcmk_release}%{?dist}.3
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -289,6 +289,10 @@ Patch38: 038-feature-set.patch
 Patch39: 039-crm_mon.patch
 Patch40: 040-crm_mon-shutdown.patch
 Patch41: 041-crm_mon-shutdown.patch
+Patch42: 042-unfencing-loop.patch
+Patch43: 043-retry-metadata.patch
+Patch44: 044-sbd.patch
+Patch45: 045-controller-attribute.patch
 
 # downstream-only commits
 Patch100:      100-default-to-syncing-with-sbd.patch
@@ -811,6 +815,7 @@ exit 0
 
 %{_sbindir}/crm_attribute
 %{_sbindir}/crm_master
+%{_sbindir}/fence_watchdog
 
 %doc %{_mandir}/man7/pacemaker-controld.*
 %doc %{_mandir}/man7/pacemaker-schedulerd.*
@@ -819,6 +824,7 @@ exit 0
 %doc %{_mandir}/man7/ocf_pacemaker_remote.*
 %doc %{_mandir}/man8/crm_attribute.*
 %doc %{_mandir}/man8/crm_master.*
+%doc %{_mandir}/man8/fence_watchdog.*
 %doc %{_mandir}/man8/pacemakerd.*
 
 %doc %{_datadir}/pacemaker/alerts
@@ -893,6 +899,7 @@ exit 0
 %doc %{_mandir}/man8/*
 %exclude %{_mandir}/man8/crm_attribute.*
 %exclude %{_mandir}/man8/crm_master.*
+%exclude %{_mandir}/man8/fence_watchdog.*
 %exclude %{_mandir}/man8/pacemakerd.*
 %exclude %{_mandir}/man8/pacemaker-remoted.*
 
@@ -986,6 +993,18 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Mon Aug 9 2021 Klaus Wenninger <kwenning@redhat.com> - 2.0.5-9.3
+- retry fence-agent metadata
+- assure transient attributes of lost node are cleared
+- added configurable watchdog-fencing feature
+- Resolves: rhbz1992014
+- Resolves: rhbz1989622
+- Resolves: rhbz1993891
+
+* Thu Jun 24 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-9.2
+- Avoid remote node unfencing loop
+- Resolves: rhbz1972273
+
 * Mon Apr 19 2021 Ken Gaillot <kgaillot@redhat.com> - 2.0.5-9.1
 - Fix regression in crm_mon during cluster shutdown that affects ocf:heartbeat:pgsql agent
 - Resolves: rhbz1951098
