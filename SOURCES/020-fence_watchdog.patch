@@ -1,0 +1,25 @@
+From 46dd1118cae948649e000b2159e8e92623520ad9 Mon Sep 17 00:00:00 2001
+From: Klaus Wenninger <klaus.wenninger@aon.at>
+Date: Thu, 19 Aug 2021 09:28:54 +0200
+Subject: [PATCH] Fix: fence_watchdog: fix malformed xml in metadata
+
+---
+ daemons/fenced/fence_watchdog.in | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/daemons/fenced/fence_watchdog.in b/daemons/fenced/fence_watchdog.in
+index 700065e0e..eefa7395e 100755
+--- a/daemons/fenced/fence_watchdog.in
++++ b/daemons/fenced/fence_watchdog.in
+@@ -124,7 +124,7 @@ def metadata(avail_opt, options):
+     for option, dummy in sorted_options(avail_opt):
+         if "shortdesc" in ALL_OPT[option]:
+             print('    <parameter name="' + option +
+-                  'required="' + ALL_OPT[option]["required"] + '">')
++                  '" required="' + ALL_OPT[option]["required"] + '">')
+ 
+             default = ""
+             default_name_arg = "-" + ALL_OPT[option]["getopt"][:-1]
+-- 
+2.27.0
+
