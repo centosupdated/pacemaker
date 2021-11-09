@@ -17,7 +17,7 @@ index 23dff28..0fba661 100644
 @@ -757,15 +757,30 @@ tengine_stonith_callback(stonith_t *stonith, stonith_callback_data_t *data)
              if (pcmk__str_eq("on", op, pcmk__str_casei)) {
                  const char *value = NULL;
-                 char *now = crm_ttoa(time(NULL));
+                 char *now = pcmk__ttoa(time(NULL));
 +                gboolean is_remote_node = FALSE;
 +
 +                /* This check is not 100% reliable, since this node is not
@@ -83,7 +83,7 @@ index 731c243..93a165b 100644
 +    /* If we previously assumed this node was an unseen cluster node,
 +     * remove its entry from the cluster peer cache.
 +     */
-+    crm_node_t *dup = crm_find_peer(0, node_name);
++    crm_node_t *dup = pcmk__search_cluster_node_cache(0, node_name);
 +
 +    if (dup && (dup->uuid == NULL)) {
 +        reap_crm_member(0, node_name);
@@ -103,7 +103,7 @@ index 731c243..93a165b 100644
 -        /* If we previously assumed this node was an unseen cluster node,
 -         * remove its entry from the cluster peer cache.
 -         */
--        crm_node_t *dup = crm_find_peer(0, host);
+-        crm_node_t *dup = pcmk__search_cluster_node_cache(0, host);
 -
 -        if (dup && (dup->uuid == NULL)) {
 -            reap_crm_member(0, host);
@@ -396,9 +396,9 @@ index b3f441c..d02d3e6 100644
 -            attrd_current_only_attribute_update(peer, xml);
 -        }
 +        process_peer_sync_response(peer, peer_won, xml);
-     }
- }
  
+     } else if (pcmk__str_eq(op, PCMK__ATTRD_CMD_FLUSH, pcmk__str_casei)) {
+         /* Ignore. The flush command was removed in 2.0.0 but may be
 -- 
 1.8.3.1
 
