@@ -35,11 +35,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.1.0
-%global specversion 8
+%global pcmkversion 2.1.2
+%global specversion 1
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit 7c3f660707a495a1331716ad32cd3ac9d9f8ff58
+%global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
@@ -263,26 +263,9 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch1:        001-ping-agent.patch
-Patch2:        002-pacemakerd-options.patch
-Patch3:        003-pacemakerd-output.patch
-Patch4:        004-check-level.patch
-Patch5:        005-crm_resource.patch
-Patch6:        006-crm_simulate.patch
-Patch7:        007-unfencing-loop.patch
-Patch8:        008-dynamic-list-fencing.patch
-Patch9:        009-crm_resource-messages.patch
-Patch10:       010-probe-pending.patch
-Patch11:       011-crm_attribute-regression.patch
-Patch12:       012-string-arguments.patch
-Patch13:       013-leaks.patch
-Patch14:       014-str-list.patch
-Patch15:       015-sbd.patch
-Patch16:       016-cts.patch
-Patch17:       017-watchdog-fixes.patch
-Patch18:       018-controller.patch
-Patch19:       019-crm_resource.patch
-Patch20:       020-fence_watchdog.patch
+Patch1:        001-acl-group-schema.patch
+Patch2:        002-fencing-reasons.patch
+Patch3:        003-fencing-reasons.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -342,6 +325,9 @@ BuildRequires: help2man
 BuildRequires: ncurses-devel
 BuildRequires: pam-devel
 
+# Required for "make check"
+BuildRequires: libcmocka-devel
+
 %if %{systemd_native}
 BuildRequires: pkgconfig(systemd)
 %endif
@@ -349,8 +335,11 @@ BuildRequires: pkgconfig(systemd)
 # RH patches are created by git, so we need git to apply them
 BuildRequires: git
 
-Requires:      corosync >= 2.0.0
-BuildRequires: corosync-devel >= 2.0.0
+# The RHEL 8.5+ build root has corosync_cfg_trackstart() available, so
+# Pacemaker's configure script will build support for it. Add a hard dependency
+# to ensure users have compatible Corosync libraries if they upgrade Pacemaker.
+Requires:      corosync >= 3.1.1
+BuildRequires: corosync-devel >= 3.1.1
 
 %if %{with stonithd}
 BuildRequires: %{pkgname_glue_libs}-devel
@@ -368,7 +357,7 @@ Provides:      pcmk-cluster-manager%{?_isa} = %{version}-%{release}
 # Bundled bits
 ## Pacemaker uses the crypto/md5-buffer module from gnulib
 %if 0%{?fedora} || 0%{?rhel}
-Provides:      bundled(gnulib)
+Provides:      bundled(gnulib) = 20200404
 %endif
 
 %description
@@ -645,12 +634,6 @@ find %{buildroot} -name '*o2cb*' -type f -print0 | xargs -0 rm -f
 # advanced users, we can reconsider.
 rm -f %{buildroot}/%{_sbindir}/notifyServicelogEvent
 rm -f %{buildroot}/%{_sbindir}/ipmiservicelogd
-
-# Don't ship init scripts for systemd based platforms
-%if %{defined _unitdir}
-rm -f %{buildroot}/%{_initrddir}/pacemaker
-rm -f %{buildroot}/%{_initrddir}/pacemaker_remote
-%endif
 
 # Byte-compile Python sources where suitable and the distro procedures known
 %if %{defined py_byte_compile}
@@ -980,6 +963,22 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Nov 30 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-1
+- Allow per-host fence delays for a single fence device
+- Use OCF 1.1 enum type in cluster option metadata for better validation
+- crm-resource --force-* now works with LSB resources
+- Allow spaces in pcmk_host_map
+- ACL group names are no longer restricted to a unique XML id
+- Rebase on upstream 2.1.2
+- Ensure upgrades get compatible Corosync libraries
+- Resolves: rhbz1082146
+- Resolves: rhbz1281463
+- Resolves: rhbz1346014
+- Resolves: rhbz1376538
+- Resolves: rhbz1384420
+- Resolves: rhbz2011973
+- Resolves: rhbz2027006
+
 * Fri Aug 20 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.0-8
 - Fix XML issue in fence_watchdog meta-data
 - Resolves: rhbz1443666
