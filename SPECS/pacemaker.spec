@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.2
-%global specversion 1
+%global specversion 2
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
@@ -266,6 +266,11 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 Patch1:        001-acl-group-schema.patch
 Patch2:        002-fencing-reasons.patch
 Patch3:        003-fencing-reasons.patch
+Patch4:        004-systemd-metadata.patch
+Patch5:        005-fencing-reasons.patch
+Patch6:        006-stateful-metadata.patch
+Patch7:        007-memory-leak.patch
+Patch8:        008-fencing-history.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -963,6 +968,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Thu Dec 16 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-2
+- Correctly get metadata for systemd agent names that end in '@'
+- Use correct OCF 1.1 syntax in ocf:pacemaker:Stateful meta-data
+- Fix regression in displayed times in crm_mon's fence history
+- Resolves: rhbz2003151
+- Resolves: rhbz2027370
+- Resolves: rhbz2032027
+
 * Tue Nov 30 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-1
 - Allow per-host fence delays for a single fence device
 - Use OCF 1.1 enum type in cluster option metadata for better validation
