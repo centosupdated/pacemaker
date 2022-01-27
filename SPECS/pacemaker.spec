@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.2
-%global specversion 2
+%global specversion 3
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
@@ -271,6 +271,20 @@ Patch5:        005-fencing-reasons.patch
 Patch6:        006-stateful-metadata.patch
 Patch7:        007-memory-leak.patch
 Patch8:        008-fencing-history.patch
+Patch9:        009-fencing-reasons.patch
+Patch10:       010-probe-failures.patch
+Patch11:       011-fencing-reasons.patch
+Patch12:       012-notify-crash.patch
+Patch13:       013-probe-failures.patch
+Patch14:       014-pcmk_delay_base.patch
+Patch15:       015-fencing-reasons.patch
+Patch16:       016-fencing-crash.patch
+Patch17:       017-fencing-reasons.patch
+Patch18:       018-failure-messages.patch
+Patch19:       019-corosync-tracking.patch
+Patch20:       020-systemd-unit.patch
+Patch21:       021-failure-messages.patch
+Patch22:       022-memory-leak.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -968,6 +982,18 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Jan 21 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-3
+- Improve display of failed actions
+- Handle certain probe failures as stopped instead of failed
+- Update pcmk_delay_base description in option meta-data
+- Avoid crash when using clone notifications
+- Retry Corosync shutdown tracking if first attempt fails
+- Resolves: rhbz1470834
+- Resolves: rhbz1506372
+- Resolves: rhbz2027370
+- Resolves: rhbz2039675
+- Resolves: rhbz2042550
+
 * Thu Dec 16 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-2
 - Correctly get metadata for systemd agent names that end in '@'
 - Use correct OCF 1.1 syntax in ocf:pacemaker:Stateful meta-data
