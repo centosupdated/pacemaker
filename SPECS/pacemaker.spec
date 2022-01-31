@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.2
-%global specversion 3
+%global specversion 4
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
@@ -285,6 +285,7 @@ Patch19:       019-corosync-tracking.patch
 Patch20:       020-systemd-unit.patch
 Patch21:       021-failure-messages.patch
 Patch22:       022-memory-leak.patch
+Patch23:       023-regression.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -982,6 +983,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Jan 26 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4
+- Fix regression in down event detection that affects remote nodes
+- Resolves: rhbz2046446
+
 * Fri Jan 21 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-3
 - Improve display of failed actions
 - Handle certain probe failures as stopped instead of failed
