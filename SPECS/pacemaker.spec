@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.2
-%global specversion 2
+%global specversion 4
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
@@ -250,6 +250,23 @@ Patch5:        005-fencing-reasons.patch
 Patch6:        006-stateful-metadata.patch
 Patch7:        007-memory-leak.patch
 Patch8:        008-fencing-history.patch
+Patch9:        009-fencing-reasons.patch
+Patch10:       010-probe-failures.patch
+Patch11:       011-fencing-reasons.patch
+Patch12:       012-notify-crash.patch
+Patch13:       013-probe-failures.patch
+Patch14:       014-pcmk_delay_base.patch
+Patch15:       015-fencing-reasons.patch
+Patch16:       016-fencing-crash.patch
+Patch17:       017-fencing-reasons.patch
+Patch18:       018-failure-messages.patch
+Patch19:       019-corosync-tracking.patch
+Patch20:       020-systemd-unit.patch
+Patch21:       021-daemon-tracking.patch
+Patch22:       022-failure-messages.patch
+Patch23:       023-memory-leak.patch
+Patch24:       024-daemon-tracking.patch
+Patch25:       025-regression.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -269,8 +286,9 @@ Requires:      %{python_path}
 BuildRequires: %{python_name}-devel
 
 # Pacemaker requires a minimum libqb functionality
-Requires:      libqb >= 0.17.0
-BuildRequires: libqb-devel >= 0.17.0
+# RHEL requires a higher version than upstream, for qb_ipcc_connect_async()
+Requires:      libqb >= 2.0.3-7
+BuildRequires: libqb-devel >= 2.0.3-7
 
 # Required basic build tools
 BuildRequires: autoconf
@@ -855,6 +873,24 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Jan 26 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4
+- Fix regression in down event detection that affects remote nodes
+- Resolves: rhbz2039399
+
+* Mon Jan 24 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-3
+- Detect an unresponsive subdaemon
+- Handle certain probe failures as stopped instead of failed
+- Update pcmk_delay_base option meta-data
+- Avoid crash when using clone notifications
+- Retry Corosync shutdown tracking if first attempt fails
+- Improve display of failed actions
+- Resolves: rhbz1707851
+- Resolves: rhbz2039982
+- Resolves: rhbz2032032
+- Resolves: rhbz2040443
+- Resolves: rhbz2042367
+- Resolves: rhbz2042546
+
 * Thu Dec 16 2021 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-2
 - Correctly get metadata for systemd agent names that end in '@'
 - Use correct OCF 1.1 syntax in ocf:pacemaker:Stateful meta-data
