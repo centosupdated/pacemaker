@@ -242,7 +242,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.2
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -286,6 +286,9 @@ Patch20:       020-systemd-unit.patch
 Patch21:       021-failure-messages.patch
 Patch22:       022-memory-leak.patch
 Patch23:       023-regression.patch
+Patch24:       024-stop_unexpected.patch
+Patch25:       025-stop_unexpected-test.patch
+Patch26:       026-stop_unexpected-fix.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -983,6 +986,14 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Fri Apr 22 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4.2
+- Fix issue with "stop_unexpected" value for "multiple-active" meta-attribute
+- Resolves: rhbz2062848
+
+* Fri Apr 8 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4.1
+- Support "stop_unexpected" value for "multiple-active" meta-attribute
+- Resolves: rhbz2062848
+
 * Wed Jan 26 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4
 - Fix regression in down event detection that affects remote nodes
 - Resolves: rhbz2046446
