@@ -36,10 +36,10 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.3
-%global specversion 1
+%global specversion 2
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit dff7c3a7265f02e37804d6302dd1bf1f4e4c1f17
+%global commit da2fd79c89a8b148a2505b57b31e22a187c10d4f
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
@@ -953,6 +953,12 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Jun 1 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.3-2
+- crm_attribute works on remote node command line when hostname differs
+- Rebase pacemaker on upstream 2.1.3 final release
+- Resolves: rhbz1384172
+- Resolves: rhbz2072107
+
 * Wed May 18 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.3-1
 - crm_resource --restart fails to restart clone instances except instance 0
 - Add new multiple-active option for "stop unexpected instances"
