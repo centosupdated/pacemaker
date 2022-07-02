@@ -35,11 +35,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.1.3
-%global specversion 2
+%global pcmkversion 2.1.4
+%global specversion 3
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit da2fd79c89a8b148a2505b57b31e22a187c10d4f
+%global commit dc6eb4362e67c1497a413434eba097063bf1ef83
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
@@ -264,7 +264,9 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-#Patch001:      001-xxxx.patch
+Patch001:      001-stonith-enabled.patch
+Patch002:      002-acl_group.patch
+Patch003:      003-regression.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -953,6 +955,22 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Jun 29 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-3
+- Add support for ACL groups
+- Resolves: rhbz1724310
+
+* Tue Jun 28 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-2
+- Restore crm_attribute query behavior when attribute does not exist
+- Resolves: rhbz2072107
+
+* Wed Jun 15 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-1
+- Fencer should not ignore CIB updates when stonith is disabled
+- Rebase pacemaker on upstream 2.1.4 final release
+- Fix typo in ocf:pacemaker:HealthSMART meta-data
+- Resolves: rhbz2055935
+- Resolves: rhbz2072107
+- Resolves: rhbz2094855
+
 * Wed Jun 1 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.3-2
 - crm_attribute works on remote node command line when hostname differs
 - Rebase pacemaker on upstream 2.1.3 final release
