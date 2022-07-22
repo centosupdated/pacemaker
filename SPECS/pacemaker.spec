@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.4
-%global specversion 3
+%global specversion 4
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit dc6eb4362e67c1497a413434eba097063bf1ef83
@@ -267,6 +267,14 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 Patch001:      001-stonith-enabled.patch
 Patch002:      002-acl_group.patch
 Patch003:      003-regression.patch
+Patch004:      004-schema.patch
+Patch005:      005-schema.patch
+Patch006:      006-crm_resource.patch
+Patch007:      007-stonith_admin.patch
+Patch008:      008-metadata.patch
+Patch009:      009-validate.patch
+Patch010:      010-regression.patch
+Patch011:      011-unfencing.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -955,6 +963,12 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Jul 20 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-4
+- Ensure all nodes are re-unfenced after device configuration change
+- crm_resource --why now checks node health status
+- Resolves: rhbz1872483
+- Resolves: rhbz2065818
+
 * Wed Jun 29 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-3
 - Add support for ACL groups
 - Resolves: rhbz1724310
