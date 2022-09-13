@@ -242,7 +242,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}.3
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -289,6 +289,7 @@ Patch23:       023-regression.patch
 Patch24:       024-stop_unexpected.patch
 Patch25:       025-stop_unexpected-test.patch
 Patch26:       026-stop_unexpected-fix.patch
+Patch27:       027-crm_resource.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -986,6 +987,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Aug 16 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4.3
+- Fix regression in crm_resource -O
+- Resolves: rhbz2118745
+
 * Fri Apr 22 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4.2
 - Fix issue with "stop_unexpected" value for "multiple-active" meta-attribute
 - Resolves: rhbz2062848
