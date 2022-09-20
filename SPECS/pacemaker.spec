@@ -226,7 +226,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.1
 License:       GPLv2+ and LGPLv2+
 Url:           https://www.clusterlabs.org/
 
@@ -267,6 +267,7 @@ Patch22:       022-failure-messages.patch
 Patch23:       023-memory-leak.patch
 Patch24:       024-daemon-tracking.patch
 Patch25:       025-regression.patch
+Patch26:       026-crm_resource.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -873,6 +874,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Aug 16 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4.1
+- Fix regression in crm_resource -O
+- Resolves: rhbz2118744
+
 * Wed Jan 26 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4
 - Fix regression in down event detection that affects remote nodes
 - Resolves: rhbz2039399
