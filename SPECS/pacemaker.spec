@@ -35,11 +35,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.1.2
-%global specversion 4
+%global pcmkversion 2.1.4
+%global specversion 5
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit ada5c3b36e2adf1703d54d39f40a4b8628eca175
+%global commit dc6eb4362e67c1497a413434eba097063bf1ef83
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
@@ -59,14 +59,16 @@
 %bcond_without cibsecrets
 %endif
 
+## Add option to enable Native Language Support (experimental)
+%bcond_with nls
+
 ## Add option to create binaries suitable for use with profiling tools
 %bcond_with profiling
 
 ## Add option to create binaries with coverage analysis
 %bcond_with coverage
 
-## Add option to skip (or enable, on RHEL) generating documentation
-## (the build tools aren't available everywhere)
+## Allow deprecated option to skip (or enable, on RHEL) documentation
 %if 0%{?rhel}
 %bcond_with doc
 %else
@@ -143,6 +145,7 @@
 %if 0%{?suse_version} > 0
 %global pkgname_bzip2_devel libbz2-devel
 %global pkgname_docbook_xsl docbook-xsl-stylesheets
+%global pkgname_gettext gettext-tools
 %global pkgname_gnutls_devel libgnutls-devel
 %global pkgname_shadow_utils shadow
 %global pkgname_procps procps
@@ -154,6 +157,7 @@
 %global pkgname_libtool_devel_arch libtool-ltdl-devel%{?_isa}
 %global pkgname_bzip2_devel bzip2-devel
 %global pkgname_docbook_xsl docbook-style-xsl
+%global pkgname_gettext gettext-devel
 %global pkgname_gnutls_devel gnutls-devel
 %global pkgname_shadow_utils shadow-utils
 %global pkgname_procps procps-ng
@@ -242,31 +246,18 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       https://codeload.github.com/%{github_owner}/%{nagios_name}/tar.gz/%{nagios_archive_github_url}
 
 # upstream commits
-Patch1:        001-acl-group-schema.patch
-Patch2:        002-fencing-reasons.patch
-Patch3:        003-fencing-reasons.patch
-Patch4:        004-systemd-metadata.patch
-Patch5:        005-fencing-reasons.patch
-Patch6:        006-stateful-metadata.patch
-Patch7:        007-memory-leak.patch
-Patch8:        008-fencing-history.patch
-Patch9:        009-fencing-reasons.patch
-Patch10:       010-probe-failures.patch
-Patch11:       011-fencing-reasons.patch
-Patch12:       012-notify-crash.patch
-Patch13:       013-probe-failures.patch
-Patch14:       014-pcmk_delay_base.patch
-Patch15:       015-fencing-reasons.patch
-Patch16:       016-fencing-crash.patch
-Patch17:       017-fencing-reasons.patch
-Patch18:       018-failure-messages.patch
-Patch19:       019-corosync-tracking.patch
-Patch20:       020-systemd-unit.patch
-Patch21:       021-daemon-tracking.patch
-Patch22:       022-failure-messages.patch
-Patch23:       023-memory-leak.patch
-Patch24:       024-daemon-tracking.patch
-Patch25:       025-regression.patch
+Patch001:      001-stonith-enabled.patch
+Patch002:      002-acl_group.patch
+Patch003:      003-regression.patch
+Patch004:      004-schema.patch
+Patch005:      005-schema.patch
+Patch006:      006-crm_resource.patch
+Patch007:      007-stonith_admin.patch
+Patch008:      008-metadata.patch
+Patch009:      009-validate.patch
+Patch010:      010-regression.patch
+Patch011:      011-unfencing.patch
+Patch012:      012-crm_resource.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -319,6 +310,7 @@ BuildRequires: %{pkgname_gnutls_devel}
 BuildRequires: help2man
 BuildRequires: ncurses-devel
 BuildRequires: pam-devel
+BuildRequires: %{pkgname_gettext} >= 0.18
 
 # Required for "make check"
 BuildRequires: libcmocka-devel
@@ -365,7 +357,7 @@ when related resources fail and can be configured to periodically check
 resource health.
 
 Available rpmbuild rebuild options:
-  --with(out) : cibsecrets coverage doc hardening pre_release profiling stonithd
+  --with(out) : cibsecrets doc hardening nls pre_release profiling stonithd
 
 %package cli
 License:       GPLv2+ and LGPLv2+
@@ -545,8 +537,8 @@ export LDFLAGS_HARDENED_LIB="%{?_hardening_ldflags}"
         %{!?with_hardening:    --disable-hardening}                             \
         %{?with_legacy_links:  --enable-legacy-links}                           \
         %{?with_profiling:     --with-profiling}                                \
-        %{?with_coverage:      --with-coverage}                                 \
         %{?with_cibsecrets:    --with-cibsecrets}                               \
+        %{?with_nls:           --enable-nls}                                    \
         %{?with_sbd_sync:      --with-sbd-sync-default="true"}                  \
         %{?gnutls_priorities:  --with-gnutls-priorities="%{gnutls_priorities}"} \
         %{?bug_url:            --with-bug-url=%{bug_url}}                       \
@@ -590,10 +582,14 @@ done
 
 mkdir -p ${RPM_BUILD_ROOT}%{_localstatedir}/lib/rpm-state/%{name}
 
+%if %{with nls}
+%find_lang %{name}
+%endif
+
 # Don't package libtool archives
 find %{buildroot} -name '*.la' -type f -print0 | xargs -0 rm -f
 
-# Do not package these either
+# Do not package these either on CentOS Stream
 rm -f %{buildroot}/%{_sbindir}/fence_legacy
 rm -f %{buildroot}/%{_mandir}/man8/fence_legacy.*
 
@@ -609,16 +605,6 @@ rm -f %{buildroot}/%{_sbindir}/ipmiservicelogd
 %if !%{defined _python_bytecompile_extra}
 %{py_byte_compile %{python_path} %{buildroot}%{python_site}/cts}
 %endif
-%endif
-
-%if %{with coverage}
-GCOV_BASE=%{buildroot}/%{_var}/lib/pacemaker/gcov
-mkdir -p $GCOV_BASE
-find . -name '*.gcno' -type f | while read F ; do
-        D=`dirname $F`
-        mkdir -p ${GCOV_BASE}/$D
-        cp $F ${GCOV_BASE}/$D
-done
 %endif
 
 %post
@@ -706,7 +692,6 @@ exit 0
 %exclude %{_sbindir}/pacemaker_remoted
 %{_libexecdir}/pacemaker/*
 
-%{_sbindir}/crm_attribute
 %{_sbindir}/crm_master
 %{_sbindir}/fence_watchdog
 
@@ -715,7 +700,6 @@ exit 0
 %doc %{_mandir}/man7/pacemaker-fenced.*
 %doc %{_mandir}/man7/ocf_pacemaker_controld.*
 %doc %{_mandir}/man7/ocf_pacemaker_remote.*
-%doc %{_mandir}/man8/crm_attribute.*
 %doc %{_mandir}/man8/crm_master.*
 %doc %{_mandir}/man8/fence_watchdog.*
 %doc %{_mandir}/man8/pacemakerd.*
@@ -743,6 +727,7 @@ exit 0
 %if %{with cibsecrets}
 %{_sbindir}/cibsecret
 %endif
+%{_sbindir}/crm_attribute
 %{_sbindir}/crm_diff
 %{_sbindir}/crm_error
 %{_sbindir}/crm_failcount
@@ -781,7 +766,6 @@ exit 0
 %exclude %{_mandir}/man7/ocf_pacemaker_o2cb.*
 %exclude %{_mandir}/man7/ocf_pacemaker_remote.*
 %doc %{_mandir}/man8/*
-%exclude %{_mandir}/man8/crm_attribute.*
 %exclude %{_mandir}/man8/crm_master.*
 %exclude %{_mandir}/man8/fence_legacy.*
 %exclude %{_mandir}/man8/fence_watchdog.*
@@ -798,7 +782,7 @@ exit 0
 %dir %attr (770, %{uname}, %{gname}) %{_var}/log/pacemaker
 %dir %attr (770, %{uname}, %{gname}) %{_var}/log/pacemaker/bundles
 
-%files -n %{pkgname_pcmk_libs}
+%files -n %{pkgname_pcmk_libs} %{?with_nls:-f %{name}.lang}
 %{_libdir}/libcib.so.*
 %{_libdir}/liblrmd.so.*
 %{_libdir}/libcrmservice.so.*
@@ -850,9 +834,6 @@ exit 0
 %files -n %{pkgname_pcmk_libs}-devel
 %{_includedir}/pacemaker
 %{_libdir}/*.so
-%if %{with coverage}
-%{_var}/lib/pacemaker/gcov
-%endif
 %{_libdir}/pkgconfig/*.pc
 %license licenses/LGPLv2.1
 %doc COPYING
@@ -864,6 +845,7 @@ exit 0
 %{_datadir}/pacemaker/*.rng
 %{_datadir}/pacemaker/*.xsl
 %{_datadir}/pacemaker/api
+%{_datadir}/pacemaker/base
 %{_datadir}/pkgconfig/pacemaker-schemas.pc
 
 %files nagios-plugins-metadata
@@ -873,6 +855,36 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Aug 10 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-5
+- Fix regression in crm_resource -O
+- Resolves: rhbz2089353
+
+* Wed Jul 20 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-3
+- stonith_admin --validate works again
+- Resolves: rhbz2102292
+
+* Tue Jun 28 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-2
+- Restore crm_attribute query behavior when attribute does not exist
+- Resolves: rhbz2099331
+
+* Wed Jun 15 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-1
+- Rebase pacemaker on upstream 2.1.4 final release
+- Resolves: rhbz2072108
+
+* Thu Jun 2 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.3-2
+- Rebase pacemaker on upstream 2.1.3 final release
+- Resolves: rhbz2072108
+
+* Thu May 19 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.3-1
+- Unable to show metadata for "service" agents with "@" and "." in the name
+- Resource ocf:pacemaker:attribute does not comply with the OCF 1.1 standard
+- Pacemaker does not convert & to &amp; when generating metadata for non-ocf agents
+- Rebase pacemaker on upstream 2.1.3 release
+- Resolves: rhbz2045110
+- Resolves: rhbz2049720
+- Resolves: rhbz2050259
+- Resolves: rhbz2072108
+
 * Wed Jan 26 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.2-4
 - Fix regression in down event detection that affects remote nodes
 - Resolves: rhbz2039399
@@ -929,7 +941,7 @@ exit 0
 - Avoid selecting wrong device when dynamic-list fencing is used with host map
 - Show better error messages in crm_resource with invalid resource types
 - Do not schedule probes of unmanaged resources on pending nodes
-- Fix regressions in crm_attribute and crm_master argument handling
+- Fix argument handling regressions in crm_attribute and wrappers
 - Resolves: rhbz1978013
 - Resolves: rhbz1983196
 - Resolves: rhbz1983197
@@ -1450,7 +1462,7 @@ exit 0
 
 * Thu Aug 20 2015 Andrew Beekhof <abeekhof@redhat.com> - 1.1.13-2
 - Update for new upstream tarball: Pacemaker-1.1.13
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
 * Thu Jun 18 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 1.1.12-2.1
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_23_Mass_Rebuild
@@ -1460,7 +1472,7 @@ exit 0
 
 * Tue Oct 28 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.12-1
 - Update for new upstream tarball: Pacemaker-1.1.12+ (a9c8177)
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
 * Sun Aug 17 2014 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 1.1.11-1.2
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_21_22_Mass_Rebuild
@@ -1470,11 +1482,11 @@ exit 0
 
 * Tue Feb 18 2014 Andrew Beekhof <abeekhof@redhat.com> - 1.1.11-1
 - Update for new upstream tarball: Pacemaker-1.1.11 (9d39a6b)
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
 * Thu Jun 20 2013 Andrew Beekhof <abeekhof@redhat.com> - 1.1.9-3
 - Update to upstream 7d8acec
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
   + Feature: Turn off auto-respawning of systemd services when the cluster starts them
   + Fix: crmd: Ensure operations for cleaned up resources don't block recovery
@@ -1482,11 +1494,11 @@ exit 0
 
 * Mon Jun 17 2013 Andrew Beekhof <abeekhof@redhat.com> - 1.1.9-2
 - Update for new upstream tarball: 781a388
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
 * Wed May 12 2010 Andrew Beekhof <andrew@beekhof.net> - 1.1.2-1
 - Update the tarball from the upstream 1.1.2 release
-- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/master/ChangeLog for full details
+- See included ChangeLog file or https://raw.github.com/ClusterLabs/pacemaker/main/ChangeLog for full details
 
 * Tue Jul 14 2009 Andrew Beekhof <andrew@beekhof.net> - 1.0.4-1
 - Initial checkin
