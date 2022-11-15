@@ -230,7 +230,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}
+Release:       %{pcmk_release}%{?dist}.2
 License:       GPLv2+ and LGPLv2+
 Url:           https://www.clusterlabs.org/
 
@@ -258,6 +258,9 @@ Patch009:      009-validate.patch
 Patch010:      010-regression.patch
 Patch011:      011-unfencing.patch
 Patch012:      012-crm_resource.patch
+Patch013:      013-rolling-upgrade-monitor.patch
+Patch014:      014-abort-transition.patch
+Patch015:      015-one_shot.patch
 
 Requires:      resource-agents
 Requires:      %{pkgname_pcmk_libs}%{?_isa} = %{version}-%{release}
@@ -855,6 +858,16 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Oct 26 2022 Chris Lumens <clumens@redhat.com> - 2.1.4-5.2
+- Fix regression where crm_mon returns nonzero status at cluster shutdown
+- Resolves: rhbz2133911
+
+* Tue Oct 18 2022 Chris Lumens <clumens@redhat.com> - 2.1.4-5.1
+- Fix regression where reordered resources do not get moved
+- Execute resource metadata actions asynchronously
+- Resolves: rhbz2128035
+- Resolves: rhbz2128036
+
 * Wed Aug 10 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-5
 - Fix regression in crm_resource -O
 - Resolves: rhbz2089353
