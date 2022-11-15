@@ -1,0 +1,624 @@
+From e8f96dec79bb33c11d39c9037ac623f18a67b539 Mon Sep 17 00:00:00 2001
+From: Petr Pavlu <petr.pavlu@suse.com>
+Date: Tue, 24 May 2022 18:08:57 +0200
+Subject: [PATCH] Low: schemas: copy API schemas in preparation for changes
+
+Copy crm_mon, crm_simulate and nodes API schemas in preparation for
+changes and bump the external reference version in crm_mon and
+crm_simulate to point to the new nodes schema.
+---
+ include/crm/common/output_internal.h |   2 +-
+ xml/api/crm_mon-2.21.rng             | 183 +++++++++++++++
+ xml/api/crm_simulate-2.21.rng        | 338 +++++++++++++++++++++++++++
+ xml/api/nodes-2.21.rng               |  51 ++++
+ 4 files changed, 573 insertions(+), 1 deletion(-)
+ create mode 100644 xml/api/crm_mon-2.21.rng
+ create mode 100644 xml/api/crm_simulate-2.21.rng
+ create mode 100644 xml/api/nodes-2.21.rng
+
+diff --git a/include/crm/common/output_internal.h b/include/crm/common/output_internal.h
+index 577fd5247..74ee833c1 100644
+--- a/include/crm/common/output_internal.h
++++ b/include/crm/common/output_internal.h
+@@ -28,7 +28,7 @@ extern "C" {
+  */
+ 
+ 
+-#  define PCMK__API_VERSION "2.20"
++#  define PCMK__API_VERSION "2.21"
+ 
+ #if defined(PCMK__WITH_ATTRIBUTE_OUTPUT_ARGS)
+ #  define PCMK__OUTPUT_ARGS(ARGS...) __attribute__((output_args(ARGS)))
+diff --git a/xml/api/crm_mon-2.21.rng b/xml/api/crm_mon-2.21.rng
+new file mode 100644
+index 000000000..37036d665
+--- /dev/null
++++ b/xml/api/crm_mon-2.21.rng
+@@ -0,0 +1,183 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<grammar xmlns="http://relaxng.org/ns/structure/1.0"
++         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
++
++    <start>
++        <ref name="element-crm-mon"/>
++    </start>
++
++    <define name="element-crm-mon">
++        <optional>
++            <ref name="element-summary" />
++        </optional>
++        <optional>
++            <ref name="nodes-list" />
++        </optional>
++        <optional>
++            <ref name="resources-list" />
++        </optional>
++        <optional>
++            <ref name="node-attributes-list" />
++        </optional>
++        <optional>
++            <externalRef href="node-history-2.12.rng"/>
++        </optional>
++        <optional>
++            <ref name="failures-list" />
++        </optional>
++        <optional>
++            <ref name="fence-event-list" />
++        </optional>
++        <optional>
++            <ref name="tickets-list" />
++        </optional>
++        <optional>
++            <ref name="bans-list" />
++        </optional>
++    </define>
++
++    <define name="element-summary">
++        <element name="summary">
++            <optional>
++                <element name="stack">
++                    <attribute name="type"> <text /> </attribute>
++                </element>
++            </optional>
++            <optional>
++                <element name="current_dc">
++                    <attribute name="present"> <data type="boolean" /> </attribute>
++                    <optional>
++                        <group>
++                            <attribute name="version"> <text /> </attribute>
++                            <attribute name="name"> <text /> </attribute>
++                            <attribute name="id"> <text /> </attribute>
++                            <attribute name="with_quorum"> <data type="boolean" /> </attribute>
++                        </group>
++                    </optional>
++                </element>
++            </optional>
++            <optional>
++                <element name="last_update">
++                    <attribute name="time"> <text /> </attribute>
++                </element>
++                <element name="last_change">
++                    <attribute name="time"> <text /> </attribute>
++                    <attribute name="user"> <text /> </attribute>
++                    <attribute name="client"> <text /> </attribute>
++                    <attribute name="origin"> <text /> </attribute>
++                </element>
++            </optional>
++            <optional>
++                <element name="nodes_configured">
++                    <attribute name="number"> <data type="nonNegativeInteger" /> </attribute>
++                </element>
++                <element name="resources_configured">
++                    <attribute name="number"> <data type="nonNegativeInteger" /> </attribute>
++                    <attribute name="disabled"> <data type="nonNegativeInteger" /> </attribute>
++                    <attribute name="blocked"> <data type="nonNegativeInteger" /> </attribute>
++                </element>
++            </optional>
++            <optional>
++                <element name="cluster_options">
++                    <attribute name="stonith-enabled"> <data type="boolean" /> </attribute>
++                    <attribute name="symmetric-cluster"> <data type="boolean" /> </attribute>
++                    <attribute name="no-quorum-policy"> <text /> </attribute>
++                    <attribute name="maintenance-mode"> <data type="boolean" /> </attribute>
++                    <attribute name="stop-all-resources"> <data type="boolean" /> </attribute>
++                    <attribute name="stonith-timeout-ms"> <data type="integer" /> </attribute>
++                    <attribute name="priority-fencing-delay-ms"> <data type="integer" /> </attribute>
++                </element>
++            </optional>
++        </element>
++    </define>
++
++    <define name="resources-list">
++        <element name="resources">
++            <zeroOrMore>
++                <externalRef href="resources-2.4.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="nodes-list">
++        <element name="nodes">
++            <zeroOrMore>
++                <externalRef href="nodes-2.21.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="node-attributes-list">
++        <element name="node_attributes">
++            <zeroOrMore>
++                <externalRef href="node-attrs-2.8.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="failures-list">
++        <element name="failures">
++            <zeroOrMore>
++                <externalRef href="failure-2.8.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="fence-event-list">
++        <element name="fence_history">
++            <optional>
++                <attribute name="status"> <data type="integer" /> </attribute>
++            </optional>
++            <zeroOrMore>
++                <externalRef href="fence-event-2.15.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="tickets-list">
++        <element name="tickets">
++            <zeroOrMore>
++                <ref name="element-ticket" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="bans-list">
++        <element name="bans">
++            <zeroOrMore>
++                <ref name="element-ban" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="element-ticket">
++        <element name="ticket">
++            <attribute name="id"> <text /> </attribute>
++            <attribute name="status">
++                <choice>
++                    <value>granted</value>
++                    <value>revoked</value>
++                </choice>
++            </attribute>
++            <attribute name="standby"> <data type="boolean" /> </attribute>
++            <optional>
++                <attribute name="last-granted"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-ban">
++        <element name="ban">
++            <attribute name="id"> <text /> </attribute>
++            <attribute name="resource"> <text /> </attribute>
++            <attribute name="node"> <text /> </attribute>
++            <attribute name="weight"> <data type="integer" /> </attribute>
++            <attribute name="promoted-only"> <data type="boolean" /> </attribute>
++            <!-- DEPRECATED: master_only is a duplicate of promoted-only that is
++                 provided solely for API backward compatibility. It will be
++                 removed in a future release. Check promoted-only instead.
++              -->
++            <attribute name="master_only"> <data type="boolean" /> </attribute>
++        </element>
++    </define>
++</grammar>
+diff --git a/xml/api/crm_simulate-2.21.rng b/xml/api/crm_simulate-2.21.rng
+new file mode 100644
+index 000000000..75a9b399b
+--- /dev/null
++++ b/xml/api/crm_simulate-2.21.rng
+@@ -0,0 +1,338 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<grammar xmlns="http://relaxng.org/ns/structure/1.0"
++         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
++
++    <start>
++        <ref name="element-crm-simulate"/>
++    </start>
++
++    <define name="element-crm-simulate">
++        <choice>
++            <ref name="timings-list" />
++            <group>
++                <ref name="cluster-status" />
++                <optional>
++                    <ref name="modifications-list" />
++                </optional>
++                <optional>
++                    <ref name="allocations-utilizations-list" />
++                </optional>
++                <optional>
++                    <ref name="action-list" />
++                </optional>
++                <optional>
++                    <ref name="cluster-injected-actions-list" />
++                    <ref name="revised-cluster-status" />
++                </optional>
++            </group>
++        </choice>
++    </define>
++
++    <define name="allocations-utilizations-list">
++        <choice>
++            <element name="allocations">
++                <zeroOrMore>
++                    <choice>
++                        <ref name="element-allocation" />
++                        <ref name="element-promotion" />
++                    </choice>
++                </zeroOrMore>
++            </element>
++            <element name="utilizations">
++                <zeroOrMore>
++                    <choice>
++                        <ref name="element-capacity" />
++                        <ref name="element-utilization" />
++                    </choice>
++                </zeroOrMore>
++            </element>
++            <element name="allocations_utilizations">
++                <zeroOrMore>
++                    <choice>
++                        <ref name="element-allocation" />
++                        <ref name="element-promotion" />
++                        <ref name="element-capacity" />
++                        <ref name="element-utilization" />
++                    </choice>
++                </zeroOrMore>
++            </element>
++        </choice>
++    </define>
++
++    <define name="cluster-status">
++        <element name="cluster_status">
++            <ref name="nodes-list" />
++            <ref name="resources-list" />
++            <optional>
++                <ref name="node-attributes-list" />
++            </optional>
++            <optional>
++                <externalRef href="node-history-2.12.rng" />
++            </optional>
++            <optional>
++                <ref name="failures-list" />
++            </optional>
++        </element>
++    </define>
++
++    <define name="modifications-list">
++        <element name="modifications">
++            <optional>
++                <attribute name="quorum"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="watchdog"> <text /> </attribute>
++            </optional>
++            <zeroOrMore>
++                <ref name="element-inject-modify-node" />
++            </zeroOrMore>
++            <zeroOrMore>
++                <ref name="element-inject-modify-ticket" />
++            </zeroOrMore>
++            <zeroOrMore>
++                <ref name="element-inject-spec" />
++            </zeroOrMore>
++            <zeroOrMore>
++                <ref name="element-inject-attr" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="revised-cluster-status">
++        <element name="revised_cluster_status">
++            <ref name="nodes-list" />
++            <ref name="resources-list" />
++            <optional>
++                <ref name="node-attributes-list" />
++            </optional>
++            <optional>
++                <ref name="failures-list" />
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-inject-attr">
++        <element name="inject_attr">
++            <attribute name="cib_node"> <text /> </attribute>
++            <attribute name="name"> <text /> </attribute>
++            <attribute name="node_path"> <text /> </attribute>
++            <attribute name="value"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-inject-modify-node">
++        <element name="modify_node">
++            <attribute name="action"> <text /> </attribute>
++            <attribute name="node"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-inject-spec">
++        <element name="inject_spec">
++            <attribute name="spec"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-inject-modify-ticket">
++        <element name="modify_ticket">
++            <attribute name="action"> <text /> </attribute>
++            <attribute name="ticket"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="cluster-injected-actions-list">
++        <element name="transition">
++            <zeroOrMore>
++                <ref name="element-injected-actions" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="node-attributes-list">
++        <element name="node_attributes">
++            <zeroOrMore>
++                <externalRef href="node-attrs-2.8.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="failures-list">
++        <element name="failures">
++            <zeroOrMore>
++                <externalRef href="failure-2.8.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="nodes-list">
++        <element name="nodes">
++            <zeroOrMore>
++                <externalRef href="nodes-2.21.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="resources-list">
++        <element name="resources">
++            <zeroOrMore>
++                <externalRef href="resources-2.4.rng" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="timings-list">
++        <element name="timings">
++            <zeroOrMore>
++                <ref name="element-timing" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="action-list">
++        <element name="actions">
++            <zeroOrMore>
++                <ref name="element-node-action" />
++            </zeroOrMore>
++            <zeroOrMore>
++                <ref name="element-rsc-action" />
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="element-allocation">
++        <element name="node_weight">
++            <attribute name="function"> <text /> </attribute>
++            <attribute name="node"> <text /> </attribute>
++            <externalRef href="../score.rng" />
++            <optional>
++                <attribute name="id"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-capacity">
++        <element name="capacity">
++            <attribute name="comment"> <text /> </attribute>
++            <attribute name="node"> <text /> </attribute>
++            <zeroOrMore>
++                <element>
++                    <anyName />
++                    <text />
++                </element>
++            </zeroOrMore>
++        </element>
++    </define>
++
++    <define name="element-inject-cluster-action">
++        <element name="cluster_action">
++            <attribute name="node"> <text /> </attribute>
++            <attribute name="task"> <text /> </attribute>
++            <optional>
++                <attribute name="id"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-injected-actions">
++        <choice>
++            <ref name="element-inject-cluster-action" />
++            <ref name="element-inject-fencing-action" />
++            <ref name="element-inject-pseudo-action" />
++            <ref name="element-inject-rsc-action" />
++        </choice>
++    </define>
++
++    <define name="element-inject-fencing-action">
++        <element name="fencing_action">
++            <attribute name="op"> <text /> </attribute>
++            <attribute name="target"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-node-action">
++        <element name="node_action">
++            <attribute name="node"> <text /> </attribute>
++            <attribute name="reason"> <text /> </attribute>
++            <attribute name="task"> <text /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-promotion">
++        <element name="promotion_score">
++            <attribute name="id"> <text /> </attribute>
++            <externalRef href="../score.rng" />
++            <optional>
++                <attribute name="node"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-inject-pseudo-action">
++        <element name="pseudo_action">
++            <attribute name="task"> <text /> </attribute>
++            <optional>
++                <attribute name="node"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-inject-rsc-action">
++        <element name="rsc_action">
++            <attribute name="node"> <text /> </attribute>
++            <attribute name="op"> <text /> </attribute>
++            <attribute name="resource"> <text /> </attribute>
++            <optional>
++                <attribute name="interval"> <data type="integer" /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-timing">
++        <element name="timing">
++            <attribute name="file"> <text /> </attribute>
++            <attribute name="duration"> <data type="double" /> </attribute>
++        </element>
++    </define>
++
++    <define name="element-rsc-action">
++        <element name="rsc_action">
++            <attribute name="action"> <text /> </attribute>
++            <attribute name="resource"> <text /> </attribute>
++            <optional>
++                <attribute name="blocked"> <data type="boolean" /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="dest"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="next-role"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="node"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="reason"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="role"> <text /> </attribute>
++            </optional>
++            <optional>
++                <attribute name="source"> <text /> </attribute>
++            </optional>
++        </element>
++    </define>
++
++    <define name="element-utilization">
++        <element name="utilization">
++            <attribute name="function"> <text /> </attribute>
++            <attribute name="node"> <text /> </attribute>
++            <attribute name="resource"> <text /> </attribute>
++            <zeroOrMore>
++                <element>
++                    <anyName />
++                    <text />
++                </element>
++            </zeroOrMore>
++        </element>
++    </define>
++</grammar>
+diff --git a/xml/api/nodes-2.21.rng b/xml/api/nodes-2.21.rng
+new file mode 100644
+index 000000000..df4c77f37
+--- /dev/null
++++ b/xml/api/nodes-2.21.rng
+@@ -0,0 +1,51 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<grammar xmlns="http://relaxng.org/ns/structure/1.0"
++         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
++
++    <start>
++        <ref name="element-full-node"/>
++    </start>
++
++    <define name="element-full-node">
++        <element name="node">
++            <attribute name="name"> <text/> </attribute>
++            <attribute name="id"> <text/> </attribute>
++            <attribute name="online"> <data type="boolean" /> </attribute>
++            <attribute name="standby"> <data type="boolean" /> </attribute>
++            <attribute name="standby_onfail"> <data type="boolean" /> </attribute>
++            <attribute name="maintenance"> <data type="boolean" /> </attribute>
++            <attribute name="pending"> <data type="boolean" /> </attribute>
++            <attribute name="unclean"> <data type="boolean" /> </attribute>
++            <optional>
++                <attribute name="health">
++                    <choice>
++                        <value>red</value>
++                        <value>yellow</value>
++                        <value>green</value>
++                    </choice>
++                </attribute>
++            </optional>
++            <attribute name="shutdown"> <data type="boolean" /> </attribute>
++            <attribute name="expected_up"> <data type="boolean" /> </attribute>
++            <attribute name="is_dc"> <data type="boolean" /> </attribute>
++            <attribute name="resources_running"> <data type="nonNegativeInteger" /> </attribute>
++            <attribute name="type">
++                <choice>
++                    <value>unknown</value>
++                    <value>member</value>
++                    <value>remote</value>
++                    <value>ping</value>
++                </choice>
++            </attribute>
++            <optional>
++                <!-- for virtualized pacemaker_remote nodes, crm_mon 1.1.13 uses
++                     "container_id" while later versions use "id_as_resource" -->
++                <choice>
++                    <attribute name="container_id"> <text/> </attribute>
++                    <attribute name="id_as_resource"> <text/> </attribute>
++                </choice>
++            </optional>
++            <externalRef href="resources-2.4.rng" />
++        </element>
++    </define>
++</grammar>
+-- 
+2.31.1
+
