@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.5
-%global specversion 4
+%global specversion 5
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit a3f44794f94e1571c6ba0042915ade369b4ce4b1
@@ -270,6 +270,7 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
 Patch001:      001-sync-points.patch
+Patch002:      002-remote-regression.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -963,6 +964,10 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Tue Jan 24 2023 Ken Gaillot <kgaillot@redhat.com> - 2.1.5-5
+- Backport fix for remote node shutdown regression
+- Resolves: rhbz2163567
+
 * Fri Dec 9 2022 Chris Lumens <clumens@redhat.com> - 2.1.5-4
 - Rebase pacemaker on upstream 2.1.5 final release
 - Add support for sync points to attribute daemon
