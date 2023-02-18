@@ -36,7 +36,7 @@
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
 %global pcmkversion 2.1.5
-%global specversion 5
+%global specversion 6
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
 %global commit a3f44794f94e1571c6ba0042915ade369b4ce4b1
@@ -271,6 +271,8 @@ Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 # upstream commits
 Patch001:      001-sync-points.patch
 Patch002:      002-remote-regression.patch
+Patch003:      003-history-cleanup.patch
+Patch004:      004-g_source_remove.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -964,6 +966,12 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
+* Wed Feb 8 2023 Chris Lumens <clumens@redhat.com> - 2.1.5-6
+- Backport fix for migration history cleanup causing resource recovery
+- Backport fix for SIGABRT during pacemaker-fenced shutdown
+- Resolves: rhbz2166388
+- Resolves: rhbz2168249
+
 * Tue Jan 24 2023 Ken Gaillot <kgaillot@redhat.com> - 2.1.5-5
 - Backport fix for remote node shutdown regression
 - Resolves: rhbz2163567
