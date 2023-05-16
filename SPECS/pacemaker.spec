@@ -35,11 +35,11 @@
 ## Upstream pacemaker version, and its package version (specversion
 ## can be incremented to build packages reliably considered "newer"
 ## than previously built packages with the same pcmkversion)
-%global pcmkversion 2.1.4
-%global specversion 5
+%global pcmkversion 2.1.5
+%global specversion 8
 
 ## Upstream commit (full commit ID, abbreviated commit ID, or tag) to build
-%global commit dc6eb4362e67c1497a413434eba097063bf1ef83
+%global commit a3f44794f94e1571c6ba0042915ade369b4ce4b1
 
 ## Since git v2.11, the extent of abbreviation is autoscaled by default
 ## (used to be constant of 7), so we need to convey it for non-tags, too.
@@ -117,8 +117,13 @@
 %define archive_version %(c=%{commit}; echo ${c:10})
 %define archive_github_url %{commit}#/%{name}-%{archive_version}.tar.gz
 %else
+%if "%{commit}" == "DIST"
+%define archive_version %{pcmkversion}
+%define archive_github_url %{archive_version}#/%{name}-%{pcmkversion}.tar.gz
+%else
 %define archive_version %(c=%{commit}; echo ${c:0:%{commit_abbrev}})
 %define archive_github_url %{archive_version}#/%{name}-%{archive_version}.tar.gz
+%endif
 %endif
 ### Always use a simple release number
 %define pcmk_release %{specversion}
@@ -243,7 +248,7 @@
 Name:          pacemaker
 Summary:       Scalable High-Availability cluster resource manager
 Version:       %{pcmkversion}
-Release:       %{pcmk_release}%{?dist}.2
+Release:       %{pcmk_release}%{?dist}
 %if %{defined _unitdir}
 License:       GPLv2+ and LGPLv2+
 %else
@@ -264,21 +269,11 @@ Source0:       https://codeload.github.com/%{github_owner}/%{name}/tar.gz/%{arch
 Source1:       nagios-agents-metadata-%{nagios_hash}.tar.gz
 
 # upstream commits
-Patch001:      001-stonith-enabled.patch
-Patch002:      002-acl_group.patch
-Patch003:      003-regression.patch
-Patch004:      004-schema.patch
-Patch005:      005-schema.patch
-Patch006:      006-crm_resource.patch
-Patch007:      007-stonith_admin.patch
-Patch008:      008-metadata.patch
-Patch009:      009-validate.patch
-Patch010:      010-regression.patch
-Patch011:      011-unfencing.patch
-Patch012:      012-crm_resource.patch
-Patch013:      013-rolling-upgrade-monitor.patch
-Patch014:      014-abort-transition.patch
-Patch015:      015-one_shot.patch
+Patch001:      001-sync-points.patch
+Patch002:      002-remote-regression.patch
+Patch003:      003-history-cleanup.patch
+Patch004:      004-g_source_remove.patch
+Patch005:      005-query-null.patch
 
 # downstream-only commits
 #Patch1xx:      1xx-xxxx.patch
@@ -365,6 +360,9 @@ BuildRequires: inkscape
 BuildRequires: %{python_name}-sphinx
 %endif
 
+# Booth requires this
+Provides:      pacemaker-ticket-support = 2.0
+
 Provides:      pcmk-cluster-manager = %{version}-%{release}
 Provides:      pcmk-cluster-manager%{?_isa} = %{version}-%{release}
 
@@ -386,7 +384,8 @@ when related resources fail and can be configured to periodically check
 resource health.
 
 Available rpmbuild rebuild options:
-  --with(out) : cibsecrets doc hardening nls pre_release profiling stonithd
+  --with(out) : cibsecrets hardening nls pre_release profiling
+                stonithd
 
 %package cli
 License:       GPLv2+ and LGPLv2+
@@ -495,6 +494,7 @@ Requires:      %{pkgname_pcmk_libs} = %{version}-%{release}
 Requires:      %{name}-cli = %{version}-%{release}
 Requires:      %{pkgname_procps}
 Requires:      psmisc
+Requires:      %{python_name}-psutil
 BuildArch:     noarch
 
 # systemd Python bindings are a separate package in some distros
@@ -967,15 +967,51 @@ exit 0
 %license %{nagios_name}-%{nagios_hash}/COPYING
 
 %changelog
-* Wed Oct 26 2022 Chris Lumens <clumens@redhat.com> - 2.1.4-5.2
-- Fix regression where crm_mon returns nonzero status at cluster shutdown
-- Resolves: rhbz2133830
+* Wed Feb 22 2023 Chris Lumens <clumens@redhat.com> - 2.1.5-8
+- Rebuild with new release due to build system problems
+- Related: rhbz2168249
+- Related: rhbz2168675
 
-* Tue Oct 18 2022 Chris Lumens <clumens@redhat.com> - 2.1.4-5.1
-- Fix regression where reordered resources do not get moved
-- Execute resource metadata actions asynchronously
-- Resolves: rhbz2125588
-- Resolves: rhbz2125589
+* Tue Feb 21 2023 Chris Lumens <clumens@redhat.com> - 2.1.5-7
+- Additional fixes for SIGABRT during pacemaker-fenced shutdown
+- Backport fix for attrd_updater -QA not displaying all nodes
+- Related: rhbz2168249
+- Resolves: rhbz2168675
+
+* Wed Feb 8 2023 Chris Lumens <clumens@redhat.com> - 2.1.5-6
+- Backport fix for migration history cleanup causing resource recovery
+- Backport fix for SIGABRT during pacemaker-fenced shutdown
+- Resolves: rhbz2166388
+- Resolves: rhbz2168249
+
+* Tue Jan 24 2023 Ken Gaillot <kgaillot@redhat.com> - 2.1.5-5
+- Backport fix for remote node shutdown regression
+- Resolves: rhbz2163567
+
+* Fri Dec 9 2022 Chris Lumens <clumens@redhat.com> - 2.1.5-4
+- Rebase pacemaker on upstream 2.1.5 final release
+- Add support for sync points to attribute daemon
+- Resolves: rhbz1463033
+- Resolves: rhbz1866578
+- Resolves: rhbz2122352
+
+* Tue Dec 6 2022 Chris Lumens <clumens@redhat.com> - 2.1.5-3
+- Fix errors found by covscan
+- Related: rhbz2122352
+
+* Wed Nov 23 2022 Chris Lumens <clumens@redhat.com> - 2.1.5-2
+- Rebase on upstream 2.1.5-rc3 release
+- Resolves: rhbz1626546
+- Related: rhbz2122352
+
+* Tue Nov 22 2022 Chris Lumens <clumens@redhat.com> - 2.1.5-1
+- Rebase on upstream 2.1.5-rc2 release
+- Resolves: rhbz1822125
+- Resolves: rhbz2095662
+- Resolves: rhbz2121852
+- Resolves: rhbz2122806
+- Resolves: rhbz2133497
+- Resolves: rhbz2142681
 
 * Wed Aug 10 2022 Ken Gaillot <kgaillot@redhat.com> - 2.1.4-5
 - Fix regression in crm_resource -O
